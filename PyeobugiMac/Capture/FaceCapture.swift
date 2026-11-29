@@ -49,6 +49,19 @@ nonisolated final class FaceCapture: NSObject, AVCaptureVideoDataOutputSampleBuf
     // While on, every frame yields face marks, independent of the detection gate
     private let previewEnabled = OSAllocatedUnfairLock(initialState: false)
     private let onSample: @MainActor @Sendable (Sample) -> Void
+    // Detection samples at most 4 Hz, so it does not need the camera's default rate; the preview keeps the default
+    static let detectionFrameRate: Int32 = 15
+    static let nudgeFrameRate: Int32 = 24
+    static let rateTolerance = 4.0
+    static let maxRateRetries = 2
+    // Seconds between routine logs of the delivered frame rate
+    static let rateLogInterval = 10.0
+    private static let log = Logger(subsystem: Bundle.main.bundleIdentifier ?? "PyeobugiMac", category: "capture")
+    // Frame rate check state, touched only on `queue`
+    private var rateTarget = 0.0
+    private var rateWindow: (start: CMTime, frames: Int, settled: Bool)?
+    private var rateRetries = 0
+    private var rateLoggedAt: CMTime?
     // Frame time and the face found in it, if any
     private let onMarks: @MainActor @Sendable (TimeInterval, FaceMarks?) -> Void
 
@@ -72,6 +85,7 @@ nonisolated final class FaceCapture: NSObject, AVCaptureVideoDataOutputSampleBuf
                     return
                 }
                 session.startRunning()
+                applyFrameRate()
                 continuation.resume(returning: true)
             }
         }
@@ -87,6 +101,60 @@ nonisolated final class FaceCapture: NSObject, AVCaptureVideoDataOutputSampleBuf
 
     func setPreview(_ enabled: Bool) {
         previewEnabled.withLock { $0 = enabled }
+        queue.async { [self] in applyFrameRate() }
+    }
+
+    // Lowers the frame rate while only detection uses frames; an invalid duration restores the device default.
+    // Runs on `queue`, after the session has started, since starting may reset the device configuration.
+    // The device sometimes skips a request that equals a stale value it reports, so the delivered rate is checked
+    // in `checkFrameRate`, and a retry first sets `nudgeFrameRate`, which differs from both targets.
+    private func applyFrameRate(nudge: Bool = false) {
+        guard let device = (session.inputs.first as? AVCaptureDeviceInput)?.device else { return }
+        let ranges = device.activeFormat.videoSupportedFrameRateRanges
+        func supports(_ rate: Int32) -> Bool {
+            ranges.contains { $0.minFrameRate <= Double(rate) && Double(rate) <= $0.maxFrameRate }
+        }
+        let detectionOnly = !previewEnabled.withLock { $0 } && supports(Self.detectionFrameRate)
+        guard (try? device.lockForConfiguration()) != nil else { return }
+        if nudge, supports(Self.nudgeFrameRate) {
+            device.activeVideoMinFrameDuration = CMTime(value: 1, timescale: Self.nudgeFrameRate)
+        }
+        device.activeVideoMinFrameDuration = detectionOnly ? CMTime(value: 1, timescale: Self.detectionFrameRate) : .invalid
+        device.unlockForConfiguration()
+        // The default rate is taken as the format's highest
+        rateTarget = detectionOnly ? Double(Self.detectionFrameRate) : ranges.map(\.maxFrameRate).max() ?? 0
+        rateWindow = nil
+        if !nudge { rateRetries = 0 }
+        Self.log.debug("frame rate target \(self.rateTarget, format: .fixed(precision: 0), privacy: .public) fps, retry \(self.rateRetries, privacy: .public)")
+    }
+
+    // Counts delivered frames over windows of at least one second; the first window after a change is discarded
+    // while the camera settles. A rate off the target by more than `rateTolerance` is retried, at most `maxRateRetries`
+    // times per change, so a camera that cannot reach the target is left alone.
+    private func checkFrameRate(_ time: CMTime) {
+        guard rateTarget > 0, time.isValid else { return }
+        guard var window = rateWindow else {
+            rateWindow = (start: time, frames: 0, settled: false)
+            return
+        }
+        window.frames += 1
+        let elapsed = (time - window.start).seconds
+        guard elapsed >= 1 else {
+            rateWindow = window
+            return
+        }
+        let rate = Double(window.frames) / elapsed
+        rateWindow = (start: time, frames: 0, settled: true)
+        guard window.settled else { return }
+        let off = abs(rate - rateTarget) > Self.rateTolerance
+        if off || rateLoggedAt.map({ (time - $0).seconds >= Self.rateLogInterval }) ?? true {
+            rateLoggedAt = time
+            Self.log.debug("frame rate measured \(rate, format: .fixed(precision: 1), privacy: .public) fps, target \(self.rateTarget, format: .fixed(precision: 0), privacy: .public)")
+        }
+        if off, rateRetries < Self.maxRateRetries {
+            rateRetries += 1
+            applyFrameRate(nudge: true)
+        }
     }
 
     private func configure() -> Bool {
@@ -107,6 +175,7 @@ nonisolated final class FaceCapture: NSObject, AVCaptureVideoDataOutputSampleBuf
     func captureOutput(_ output: AVCaptureOutput,
                        didOutput sampleBuffer: CMSampleBuffer,
                        from connection: AVCaptureConnection) {
+        checkFrameRate(CMSampleBufferGetPresentationTimeStamp(sampleBuffer))
         guard let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
         let now = Self.now()
         let due = nextDetectionAt.withLock { next -> Bool in
