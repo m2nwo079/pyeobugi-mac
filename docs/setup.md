@@ -53,7 +53,7 @@ GitHub 쪽 보호 규칙은 따로 걸지 않는다. 이 훅과 `CLAUDE.md` 규�
 
 ```bash
 git switch -c chore/project-docs
-# CLAUDE.md, CLAUDE.local.md, local/, README.md, .gitignore, .githooks/, Config/, docs/ 를 저장소 루트에 복사
+# CLAUDE.md, CLAUDE.local.md, local/, README.md, .gitignore, .githooks/, docs/ 를 저장소 루트에 복사
 # 다운로드 과정에서 실행 권한이 빠지므로 다시 준다 (이 상태로 커밋되어 클론해도 실행 권한이 유지된다)
 chmod +x .githooks/*
 git config core.hooksPath .githooks
@@ -94,7 +94,7 @@ TARGETS > Info (또는 Build Settings의 `INFOPLIST_KEY_NSCameraUsageDescription
 
 ### 4-3. xcconfig 연결 (API 주소)
 
-1. `Config/` 폴더를 프로젝트 네비게이터로 끌어다 놓는다 (타깃 멤버십은 해제).
+1. `PyeobugiMac/Config/` 폴더에 xcconfig를 둔다 (타깃 멤버십은 해제).
 2. PROJECT > PyeobugiMac > Info > Configurations
    - Debug → `Debug`
    - Release → `Release`
@@ -110,7 +110,7 @@ let baseURL = URL(string: Bundle.main.object(forInfoDictionaryKey: "APIBaseURL")
    Info에 `App Transport Security Settings` > `Allows Local Networking` = YES
 
 xcconfig에서 `//`는 주석으로 해석되기 때문에 URL을 `http:/$()/localhost:8080/api`처럼 쓴다.
-개인적으로 다른 주소를 쓰려면 `Config/Debug.local.xcconfig`를 만들어 덮어쓴다 (gitignore 대상).
+개인적으로 다른 주소를 쓰려면 `PyeobugiMac/Config/Debug.local.xcconfig`를 만들어 덮어쓴다 (gitignore 대상).
 
 ### 4-4. 로컬 Swift 패키지 추가
 
@@ -161,7 +161,7 @@ git push -u origin chore/project-docs
 ## 5. 로컬 서버
 
 Debug 빌드는 `http://localhost:8080/api`를 바라본다. 운영 서버에 테스트 데이터가 쌓이지 않도록 개발 중에는 로컬 서버를 띄워 쓴다.
-다른 주소를 쓰려면 `Config/Debug.local.xcconfig`에서 `API_BASE_URL`을 덮어쓴다.
+다른 주소를 쓰려면 `PyeobugiMac/Config/Debug.local.xcconfig`에서 `API_BASE_URL`을 덮어쓴다.
 
 ## 6. 일상 작업 흐름
 
