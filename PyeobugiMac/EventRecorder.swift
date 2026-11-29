@@ -111,19 +111,13 @@ final class EventRecorder {
         record(.pomodoroCompleted)
     }
 
-    // There is no away pause setting yet, so awayPause is always false
-    private static func toggles(studyTimer: Bool, stretch: Bool, overlay: Bool) -> FeatureToggles {
-        FeatureToggles(studyTimer: studyTimer, stretch: stretch, awayPause: false, overlay: overlay)
-    }
-
     // The values at launch; nothing is recorded for them
-    func settingsLoaded(studyTimer: Bool, stretch: Bool, overlay: Bool) {
-        recordedToggles = Self.toggles(studyTimer: studyTimer, stretch: stretch, overlay: overlay)
+    func settingsLoaded(_ toggles: FeatureToggles) {
+        recordedToggles = toggles
     }
 
     // Recorded once the toggles stop changing, and only if they differ from the last recorded values
-    func settingsChanged(studyTimer: Bool, stretch: Bool, overlay: Bool) {
-        let toggles = Self.toggles(studyTimer: studyTimer, stretch: stretch, overlay: overlay)
+    func settingsChanged(_ toggles: FeatureToggles) {
         togglesTask?.cancel()
         togglesTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(Self.settingsDebounce))

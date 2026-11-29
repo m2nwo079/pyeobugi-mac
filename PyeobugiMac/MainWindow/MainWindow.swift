@@ -15,15 +15,19 @@ final class MainWindow {
     static let size = CGSize(width: 1280, height: 832)
     // Beyond this the body stops widening and stays centered in the space beside the sidebar
     static let maxBodyWidth: CGFloat = 1440
+    static let toastDuration: TimeInterval = 5
 
     var screen = MainScreen.report
     var collapsed = false
+    // A short notice at the bottom of the window
+    private(set) var toast: String?
     let report: ReportModel
 
     @ObservationIgnored private let monitor: PostureMonitor
     @ObservationIgnored private let overlay: TurtleOverlay
     @ObservationIgnored private let recalibrate: () -> Void
     @ObservationIgnored private var window: NSWindow?
+    @ObservationIgnored private var toastTask: Task<Void, Never>?
 
     init(monitor: PostureMonitor, overlay: TurtleOverlay, reportSource: any ReportSource, recalibrate: @escaping () -> Void) {
         self.report = ReportModel(source: reportSource)
@@ -47,6 +51,19 @@ final class MainWindow {
             self.window = window
         }
         window?.bringToFront()
+    }
+
+    // Only while the window is on screen; a closed window is not reopened just for a notice
+    func notify(_ message: String) {
+        guard window?.isVisible == true else { return }
+        toast = message
+        AccessibilityNotification.Announcement(message).post()
+        toastTask?.cancel()
+        toastTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(Self.toastDuration))
+            guard !Task.isCancelled else { return }
+            self?.toast = nil
+        }
     }
 }
 
@@ -82,6 +99,27 @@ private struct MainView: View {
             }
         }
         .frame(minWidth: MainWindow.size.width, minHeight: MainWindow.size.height)
+        .overlay(alignment: .bottom) {
+            if let toast = main.toast {
+                Toast(message: toast)
+            }
+        }
+    }
+}
+
+// Centered at the bottom of the window
+private struct Toast: View {
+    let message: String
+
+    var body: some View {
+        Text(message)
+            .textStyle(.body)
+            .foregroundStyle(Color.main5)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 12)
+            .background(Color.main1, in: RoundedRectangle(cornerRadius: 8))
+            .shadow(color: Color(red: 26 / 255, green: 40 / 255, blue: 46 / 255).opacity(0.05), radius: 8, x: 4, y: 4)
+            .padding(.bottom, 32)
     }
 }
 

@@ -23,6 +23,9 @@ struct MenuBarView: View {
         if let message = calibrationMessage {
             Text(message)
         }
+        if monitor.stoppedForAway {
+            Text(PostureMonitor.awayStoppedNotice)
+        }
         if monitor.pause.isPaused {
             Button(resumeLabel) {
                 Task { await monitor.start() }
@@ -76,9 +79,12 @@ struct MenuBarView: View {
 }
 
 extension PostureMonitor {
+    static let awayStoppedNotice = "자리를 비우셔서 감지를 멈췄어요. 기록은 저장했어요."
+
     // Every name here was checked to load with NSImage(systemSymbolName:)
     var symbolName: String {
         if pause.isPaused { return "pause.circle.fill" }
+        if stoppedForAway { return "person.slash" }
         switch camera {
         case .idle: return "pause.circle"
         case .denied: return "lock"
@@ -98,6 +104,7 @@ extension PostureMonitor {
 
     var title: String {
         if pause.isPaused { return "일시정지 중" }
+        if stoppedForAway { return "자리비움으로 감지 멈춤" }
         switch camera {
         case .idle: return "감지 꺼짐"
         case .denied: return "카메라 권한 필요"

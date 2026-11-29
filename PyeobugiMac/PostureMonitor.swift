@@ -39,10 +39,16 @@ final class PostureMonitor {
     private(set) var detectedBefore: TimeInterval = 0
     // Menu bar pause; detection and the camera are off until it ends or detection is started again
     private(set) var pause = DetectionPause()
+    // Detection was stopped because the face was missing too long; cleared by the next start
+    private(set) var stoppedForAway = false
     // Sitting distance compared with the baseline; read by polling, so not observed
     @ObservationIgnored private(set) var distance = DistanceState.initial
     // Moves the entry angle; applied from the next sample without resetting the engine
     @ObservationIgnored var sensitivity = Sensitivity.default
+    // The away setting: stop detection and the camera once the face is missing for Timing.awayStopAfter
+    @ObservationIgnored var awayPause = false
+    // Called after detection stops for being away, to tell the user
+    @ObservationIgnored var onAwayStopped: (() -> Void)?
     // Called after a baseline is saved and onboarding is marked complete
     @ObservationIgnored var onBaselineSaved: (() -> Void)?
     // Called when a pause starts or ends, since the overlay hides while paused
@@ -60,6 +66,8 @@ final class PostureMonitor {
     @ObservationIgnored private var isCameraHeld = false
     // Waits for the end of a timed pause
     @ObservationIgnored private var resumeWatch: Task<Void, Never>?
+    // First faceless sample while detecting, for the away stop
+    @ObservationIgnored private var faceMissingSince: TimeInterval?
 
     var session: AVCaptureSession { capture.session }
 
@@ -105,6 +113,7 @@ final class PostureMonitor {
     // Any start, from the sidebar, the menu or the end of a pause, ends the pause
     func start() async {
         clearPause()
+        stoppedForAway = false
         await openCameraDevice()
         guard camera == .running else { return }
         isDetecting = true
@@ -127,6 +136,7 @@ final class PostureMonitor {
         detectedBefore = elapsed(at: .now)
         detectingSince = nil
         isDetecting = false
+        faceMissingSince = nil
         recorder?.flushUsage()
         engine = .initial
         distance = .initial
@@ -279,6 +289,13 @@ final class PostureMonitor {
         faceMarks = shown.smoothed(toward: marks, timeConstant: Self.previewSmoothingTime, holdTime: Self.previewHoldTime)
     }
 
+    // Not restarted automatically; the open segment was already cut where the face went missing
+    private func stopForAway() {
+        stop()
+        stoppedForAway = true
+        onAwayStopped?()
+    }
+
     private func closeCameraIfUnused() {
         guard !isDetecting, !isCameraHeld, camera == .running else { return }
         capture.stop()
@@ -310,6 +327,10 @@ final class PostureMonitor {
             distance = stepDistance(distance, at: sample.at, size: sample.face?.size, baseline: baseline)
             feedback = updateFeedback(feedback, engine: engine, at: sample.at, calibrated: baseline != nil, transitions: transitions)
             record(sample, transitions: transitions)
+            faceMissingSince = missingSince(faceMissingSince, sample: sample)
+            if awayPause, let since = faceMissingSince, sample.at - since >= Timing.awayStopAfter * FastTimers.scale {
+                stopForAway()
+            }
         }
         // nil leaves the gate closed until detection or calibration starts
         if let next = nextDetection(engine, at: sample.at, detecting: isDetecting, calibrating: calibrationRun != nil) {
