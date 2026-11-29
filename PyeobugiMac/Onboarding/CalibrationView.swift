@@ -108,7 +108,8 @@ private struct CameraPreview: View {
     var body: some View {
         GeometryReader { geometry in
             ZStack(alignment: .topLeading) {
-                Color.grey100
+                // Dark until the first camera frame arrives, instead of a white flash
+                Color.grey900
                 // The layer needs a configured session so its mirroring can be set
                 if monitor.camera == .running {
                     PreviewLayerView(session: monitor.session)
@@ -129,6 +130,7 @@ private struct PreviewLayerView: NSViewRepresentable {
     func makeNSView(context: Context) -> NSView {
         let layer = AVCaptureVideoPreviewLayer(session: session)
         layer.videoGravity = .resizeAspectFill
+        layer.backgroundColor = NSColor.black.cgColor
         if let connection = layer.connection, connection.isVideoMirroringSupported {
             connection.automaticallyAdjustsVideoMirroring = false
             connection.isVideoMirrored = true

@@ -23,6 +23,8 @@ final class OnboardingWindow: NSObject, NSWindowDelegate {
             window.title = "펴부기"
             window.isReleasedWhenClosed = false
             window.delegate = self
+            // Sized before centering; the hosting view reports its size only later, which left the window off center
+            window.setContentSize(CGSize(width: 1280, height: 832))
             window.center()
             self.window = window
             monitor.holdCamera(true)
