@@ -1,3 +1,4 @@
+import PyeobugiAPI
 import SwiftUI
 
 // Everything the report screen can show. The screen only draws a state; whoever loads the report
@@ -6,6 +7,8 @@ enum ReportState {
     case loading
     case empty
     case failed(offline: Bool)
+    // A day with usage time
+    case ready(ReportSummary)
 }
 
 struct ReportScreen: View {
@@ -31,6 +34,8 @@ struct ReportScreen: View {
                     .accessibilityHidden(true)
                 messages("아직 기록이 없어요", "자세 감지를 시작하고, 펴부기와 함께 기록을 쌓아가봐요!")
             }
+        case .ready(let summary):
+            ReportData(summary: summary)
         case .failed(let offline):
             ReportPanel {
                 // The picture includes the Wi-Fi mark above the character

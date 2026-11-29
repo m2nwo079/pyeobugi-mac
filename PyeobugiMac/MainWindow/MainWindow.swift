@@ -1,5 +1,6 @@
 import AppKit
 import Observation
+import PyeobugiAPI
 import SwiftUI
 
 enum MainScreen {
@@ -15,13 +16,15 @@ final class MainWindow {
 
     var screen = MainScreen.report
     var collapsed = false
+    let report: ReportModel
 
     @ObservationIgnored private let monitor: PostureMonitor
     @ObservationIgnored private let overlay: TurtleOverlay
     @ObservationIgnored private let recalibrate: () -> Void
     @ObservationIgnored private var window: NSWindow?
 
-    init(monitor: PostureMonitor, overlay: TurtleOverlay, recalibrate: @escaping () -> Void) {
+    init(monitor: PostureMonitor, overlay: TurtleOverlay, reportSource: any ReportSource, recalibrate: @escaping () -> Void) {
+        self.report = ReportModel(source: reportSource)
         self.monitor = monitor
         self.overlay = overlay
         self.recalibrate = recalibrate
@@ -62,7 +65,8 @@ private struct MainView: View {
                 VStack(alignment: .leading, spacing: 21) {
                     switch main.screen {
                     case .report:
-                        ReportScreen(state: .empty)
+                        ReportScreen(state: main.report.state, retry: main.report.retry, retrying: main.report.retrying)
+                            .onAppear { main.report.open() }
                     case .settings:
                         SettingsScreen(overlay: overlay, monitor: monitor, recalibrate: recalibrate)
                     }
@@ -224,8 +228,15 @@ struct Card<Content: View>: View {
         .padding(16)
         .frame(maxWidth: .infinity, alignment: Alignment(horizontal: alignment, vertical: .center))
         .frame(height: height)
-        .background(.white, in: RoundedRectangle(cornerRadius: 12))
-        .shadow(color: Color(red: 26 / 255, green: 40 / 255, blue: 46 / 255).opacity(0.05), radius: 8, x: 4, y: 4)
+        .cardBackground()
+    }
+}
+
+extension View {
+    // The white rounded background and soft shadow of every card
+    func cardBackground() -> some View {
+        background(.white, in: RoundedRectangle(cornerRadius: 12))
+            .shadow(color: Color(red: 26 / 255, green: 40 / 255, blue: 46 / 255).opacity(0.05), radius: 8, x: 4, y: 4)
     }
 }
 
