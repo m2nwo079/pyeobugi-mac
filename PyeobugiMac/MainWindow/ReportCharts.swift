@@ -2,7 +2,7 @@ import PyeobugiAPI
 import SwiftUI
 
 // The report of a day with usage time: four stat cards, the hourly bars with the posture donut,
-// and the turtle neck timeline, in the same 699pt height as the state cards
+// and the turtle neck timeline. Like the state cards it is at least 699pt tall and the middle row takes any extra height
 struct ReportData: View {
     let summary: ReportSummary
 
@@ -18,7 +18,7 @@ struct ReportData: View {
                         peakHours: summary.turtleNeckTimeline.peakHours,
                         nowHour: Self.nowHour(of: summary.date))
         }
-        .frame(height: 699)
+        .frame(minHeight: 699, maxHeight: .infinity)
     }
 
     private var stats: some View {

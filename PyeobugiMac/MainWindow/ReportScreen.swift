@@ -13,11 +13,49 @@ enum ReportState {
 
 struct ReportScreen: View {
     let state: ReportState
+    // `YYYY-MM-DD`
+    let date: String
+    let recordedDays: Set<String>
+    let select: (String) -> Void
     var retry: () -> Void = {}
     var retrying = false
 
+    @State private var calendarOpen = false
+
     var body: some View {
-        Text("자세 리포트").textStyle(.title).foregroundStyle(Color.grey900)
+        VStack(alignment: .leading, spacing: 21) {
+            HStack {
+                Text("자세 리포트").textStyle(.title).foregroundStyle(Color.grey900)
+                Spacer()
+                ReportDatePicker(date: date, open: $calendarOpen)
+            }
+            content
+        }
+        // The calendar is drawn in a layer over the whole report, under the date button's right edge.
+        // The clear layer under it closes the calendar on a click anywhere else on the report,
+        // and that click does not reach what is under it
+        .overlayPreferenceValue(DatePickerAnchor.self) { anchor in
+            if calendarOpen, let anchor {
+                GeometryReader { proxy in
+                    let button = proxy[anchor]
+                    ZStack(alignment: .topTrailing) {
+                        Color.clear
+                            .contentShape(Rectangle())
+                            .onTapGesture { calendarOpen = false }
+                        ReportCalendar(selected: date, recorded: recordedDays) { day in
+                            calendarOpen = false
+                            select(day)
+                        }
+                        .padding(.top, button.maxY + 8)
+                        .padding(.trailing, proxy.size.width - button.maxX)
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var content: some View {
         switch state {
         case .loading:
             ReportPanel {
