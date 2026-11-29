@@ -48,6 +48,14 @@
   지금은 ad-hoc 서명 테스트용 dmg만 만든다 (`scripts/make-dmg.sh`, `docs/setup.md` 7번)
 - **저작권 문구**: `INFOPLIST_KEY_NSHumanReadableCopyright`가 비어 있다
 - **CI**: GitHub Actions macOS 러너에서 빌드와 `swift test`
+- **Mac App Store로 낼 경우 할 일**
+  - `PrivacyInfo.xcprivacy` 추가: `UserDefaults` 사용 이유 신고, 수집 데이터 종류
+  - 개인정보처리방침 페이지와 앱 안 링크
+  - `Info.plist`에 `ITSAppUsesNonExemptEncryption` 설정
+  - 쓰지 않는 엔타이틀먼트 `files.user-selected.read-only` 제거 (파일 열기·저장 패널을 쓰지 않음)
+  - 서버 연동 뒤 개인정보 라벨(익명 사용 기록) 작성
+  - 연령 등급 설문
+  - 앱 설명과 화면 문구에서 치료·진단으로 읽힐 수 있는 표현 점검
 
 ### 검증
 
