@@ -63,7 +63,19 @@ public final class FileEventStore: EventStore {
     }
 
     public func events(from firstDay: String, through lastDay: String) throws -> [Event] {
-        try days().filter { $0 >= firstDay && $0 <= lastDay }.flatMap { try load($0).map(\.event) }
+        try Self.days(in: directory).filter { $0 >= firstDay && $0 <= lastDay }.flatMap { try load($0).map(\.event) }
+    }
+
+    // Reads the stored events of a store directory without changing anything, so it can run off the actor
+    // that appends: every write replaces a file atomically. A day file that does not decode is skipped here;
+    // the store itself moves it aside the next time it touches that day
+    public static func events(in directory: URL, from firstDay: String, through lastDay: String) throws -> [Event] {
+        let decoder = JSONDecoder()
+        return try days(in: directory).filter { $0 >= firstDay && $0 <= lastDay }.flatMap { day -> [Event] in
+            guard let data = try? Data(contentsOf: directory.appending(path: "\(day).json")),
+                  let records = try? decoder.decode([Record].self, from: data) else { return [] }
+            return records.map(\.event)
+        }
     }
 
     // A snapshot segment whose closed version was already stored (same session and start) is a duplicate:
@@ -88,7 +100,7 @@ public final class FileEventStore: EventStore {
     }
 
     private func removeDays(before cutoff: String) throws {
-        for day in try days() where day < cutoff {
+        for day in try Self.days(in: directory) where day < cutoff {
             try FileManager.default.removeItem(at: url(of: day))
         }
     }
@@ -98,7 +110,7 @@ public final class FileEventStore: EventStore {
     }
 
     // Report days that have a file, oldest first
-    private func days() throws -> [String] {
+    private static func days(in directory: URL) throws -> [String] {
         try FileManager.default.contentsOfDirectory(atPath: directory.path(percentEncoded: false))
             .compactMap { name -> String? in
                 guard name.hasSuffix(".json") else { return nil }
