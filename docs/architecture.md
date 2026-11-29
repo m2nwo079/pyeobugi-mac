@@ -56,6 +56,27 @@ pitch·얼굴 크기·기준값은 `PostureCore`와 앱 안에서만 쓰이고 `
 | 감지 시작 실행 인자 | `-startDetection YES`면 온보딩을 마친 상태에서 실행 직후 감지를 시작한다. 실행 인자에서만 읽어 `UserDefaults`에 남지 않는다 (측정용) |
 | 로그인 시 실행 | `SMAppService.mainApp` |
 
+## 앱 이름, 버전, 아이콘, 언어
+
+| 이름 | 값 | 쓰이는 곳 |
+| --- | --- | --- |
+| 표시 이름 (ko) | 펴부기 | 메뉴 막대, Dock, Finder, 권한 창 |
+| `PRODUCT_NAME` | `PyeobugiMac` | `.app`·실행 파일·모듈 이름 |
+| Bundle ID | `com.m2nwo079.PyeobugiMac` | 설정, 기록, 카메라 권한 |
+
+- 표시 이름은 `PyeobugiMac/InfoPlist.xcstrings`의 `ko` 값(`CFBundleName`, `CFBundleDisplayName`)이다.
+  `Info.plist`의 `LSHasLocalizedDisplayName`을 켜야 Finder가 이 이름을 쓴다.
+- `Info.plist`에 `CFBundleDisplayName`을 직접 넣지 않는다. 넣으면 `.app` 파일 이름과 달라져 Finder가 파일 이름을 보여 줬다.
+  `CFBundleName`은 빌드할 때 `PRODUCT_NAME`으로 덮이므로 `Info.plist`에 넣어도 반영되지 않는다.
+- `UserDefaults`, 샌드박스 컨테이너(`Events/`), 카메라 권한은 Bundle ID로 구분된다.
+  표시 이름은 바꿔도 되지만 Bundle ID를 바꾸면 기존 설정·기록·권한을 잃는다.
+- 버전: `MARKETING_VERSION` 0.1.0, `CURRENT_PROJECT_VERSION` 1.
+- 개발 언어는 `ko`이고 다른 언어 리소스는 없다.
+  그래서 시스템 언어와 관계없이 AppKit 표준 메뉴(파일, 편집, 윈도우 등)가 한국어로 나온다.
+- 앱 아이콘(`AppIcon`): 정사각형 원본 그림을 1024 캔버스의 824×824 둥근 사각형(바깥 여백 100,
+  모서리 반지름 185.4)에 맞춰 넣고 바깥을 투명하게 둔다. 그림자는 넣지 않는다.
+  16~1024 크기 PNG 10개이며 메타데이터 청크 없이 IHDR, IDAT, IEND만 둔다.
+
 ## 오버레이 기본 설정
 
 ```swift

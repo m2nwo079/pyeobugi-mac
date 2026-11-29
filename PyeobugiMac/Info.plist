@@ -6,6 +6,8 @@
 	<string>$(API_BASE_URL)</string>
 	<key>ATSApplicationFontsPath</key>
 	<string>.</string>
+	<key>LSHasLocalizedDisplayName</key>
+	<true/>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>
