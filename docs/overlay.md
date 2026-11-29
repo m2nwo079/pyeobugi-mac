@@ -28,7 +28,7 @@
 - 메뉴 막대에서 일시정지한 동안에는 두 패널을 모두 닫는다. 일시정지가 시작되거나 끝나면(`PostureMonitor.onPauseChanged`) 다시 판단한다. 다시 띄우는 거북이는 처음 상태로 새로 만든다. 공부 타이머는 계속 돈다.
 - 기준을 저장해 온보딩이 끝나는 순간(`PostureMonitor.onBaselineSaved`) 다시 판단해 띄운다. 메뉴의 "기준 잡기"나 설정 화면의 "기준 다시 잡기"로 다시 저장할 때도 불리지만 결과는 같다.
 - 공부 타이머는 패널과 상관없이 돈다. 온보딩 중에 타이머가 켜져 있어도 시간은 흐르고, 패널이 뜨면 그때의 남은 시간을 보여 준다.
-- 다른 앱의 전체 화면 Space에 띄울지는 설정 화면 "전체 화면에서도 표시"(`UserDefaults` 키 `showOverFullScreen`, 기본 켜짐)가 정한다. 전체 화면을 따로 감지하지 않고 패널 `collectionBehavior`만 바꾸므로 추가 권한은 필요 없다.
+- 다른 앱의 전체 화면 Space에 띄울지는 설정 화면 "전체 화면에서도 표시"(`UserDefaults` 키 `showOverFullScreen`, 기본 꺼짐)가 정한다. 전체 화면을 따로 감지하지 않고 패널 `collectionBehavior`만 바꾸므로 추가 권한은 필요 없다.
   - 켜짐: `.fullScreenAuxiliary`를 넣어 전체 화면 앱 위에도 두 패널을 띄운다.
   - 꺼짐: `.fullScreenAuxiliary`를 빼서 시스템이 그 Space에 두 패널을 그리지 않는다. 패널은 닫지 않는다. 갱신 루프, 공부 타이머, 말풍선 고르기는 그대로 돌고, 보이지 않는 동안 뜬 말풍선도 평소처럼 6초 뒤 끝난다. 일반 Space로 돌아오면 그 순간의 상태를 그대로 보여 준다.
   - 토글을 바꾸면 열려 있는 거북이 패널과 구석 타이머 패널의 `collectionBehavior`를 바로 바꾸고 다시 앞으로 올린다(`orderFrontRegardless`). 새로 여는 패널은 그때의 값으로 만든다.
@@ -118,8 +118,9 @@
 - 거북이를 꺼 두고 공부 타이머가 켜져 있으면 주 화면 `visibleFrame` 오른쪽 아래(가로·세로 24 pt 안쪽)에 남은 시간만 담은 작은 클릭 통과 패널을 띄운다.
 - 공부 타이머: 설정 화면 "공부 타이머"(`UserDefaults` 키 `studyTimer`, 기본 꺼짐). 켜면 집중부터 새로 시작하고 끄면 처음으로 되돌린다. 감지와 묶지 않는다. 앱을 시작할 때 켜져 있으면 바로 시작한다. 시계는 벽시계라 잠자기 동안 지난 구간은 깨어난 뒤 한꺼번에 넘긴다.
 - 스트레칭 알림: 설정 화면 "스트레칭 알림"(`UserDefaults` 키 `stretchReminder`, 기본 켜짐).
-- 전체 화면에서도 표시: 설정 화면 "전체 화면에서도 표시"(`UserDefaults` 키 `showOverFullScreen`, 기본 켜짐). 동작은 위 "띄우는 조건".
-- 토글 기본값은 `register(defaults:)`로 등록하고 `bool(forKey:)`로 읽는다. 실행 인자(`-showTurtle NO`, `-studyTimer YES`, `-showOverFullScreen NO`)도 같은 키로 읽힌다.
+- 전체 화면에서도 표시: 설정 화면 "전체 화면에서도 표시"(`UserDefaults` 키 `showOverFullScreen`, 기본 꺼짐). 동작은 위 "띄우는 조건".
+  기본값은 `register(defaults:)`로만 정하므로, 토글을 한 번이라도 바꿔 값이 저장된 사용자는 그 값을 유지하고 한 번도 바꾸지 않은 사용자는 꺼짐이 된다.
+- 토글 기본값은 `register(defaults:)`로 등록하고 `bool(forKey:)`로 읽는다. 실행 인자(`-showTurtle NO`, `-studyTimer YES`, `-showOverFullScreen YES`)도 같은 키로 읽힌다.
 - Debug 빌드에서 `-fastTimers YES`로 실행하면 분 단위 시간(집중, 휴식, 스트레칭 간격, 종류별 대기)을 60분의 1로 줄인다. 표시 6초와 간격 5초는 그대로다. Release 빌드는 이 인자를 무시한다.
 
 ## 상수
