@@ -43,6 +43,7 @@ pitch·얼굴 크기·기준값은 `PostureCore`와 앱 안에서만 쓰이고 `
 | 스트레칭 알림 | 설정 화면 토글, `UserDefaults` 키 `stretchReminder` (기본 켜짐) |
 | Debug 짧은 시간 | Debug 빌드에서 실행 인자 `-fastTimers YES`면 분 단위 시간을 60분의 1로 (`FastTimers`) |
 | 교정 강도 | 설정 화면 3단 슬라이더(느슨하게·보통·엄격하게), `UserDefaults` 키 `sensitivity`(`Sensitivity.rawValue`, 기본 보통). `TurtleOverlay`가 `PostureMonitor.sensitivity`에 넘겨 판정 각도(진입 느슨 15°·보통 10°·엄격 6.5°)를 바꾸고, 목이 늘어나기 시작하는 지연도 바꾼다. 나쁜 자세 확정 시간은 그대로다 (`docs/detection.md` 교정 강도별 판정 각도, 펫 표시 상수) |
+| 거북이 크기 | 키 `turtleSize`(기본 보통), 바로 반영, 이벤트 없음 (`docs/overlay.md`) |
 | 반응 시간 로그 | `os.Logger` debug, 범주 `posture`. 후보 시작, 확정, 목 요청, 목 늘어남 시작, 회복 시각만 `FaceCapture.now()` 기준으로 남긴다. pitch·크기·점수는 남기지 않는다 (`docs/detection.md` 반응 지연) |
 | 메뉴 막대 | SwiftUI `MenuBarExtra`, 템플릿 이미지 아이콘. 메뉴: 상태, 카메라 권한 안내, 기준 잡기 진행 문구, 감지 시작·정지, 펴부기 열기, 기준 잡기, 거북이 표시, 종료. 나머지 설정은 설정 화면에만 둔다 |
 | 메인 창 (리포트·설정) | `NSWindow` + `NSHostingController`(`MainWindow`), 최소 1280×832. 사이드바는 고정 폭이고 본문은 창 크기에 맞춰 최대 폭 1440까지 늘어난다. 사이드바로 화면을 바꾸고 감지를 시작·일시정지·종료한다. 실행 시(온보딩 완료 상태), 온보딩 완료, 메뉴 "펴부기 열기", 실행 중 재실행(`applicationShouldHandleReopen`)에서 연다. 리포트 화면은 `ReportState`만 받아 그린다. 상수는 `docs/app-window.md` |
