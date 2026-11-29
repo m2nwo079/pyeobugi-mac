@@ -44,7 +44,7 @@ PyeobugiMac/            app target: SwiftUI, menu bar, windows
   MainWindow/           main window: sidebar, report, settings
   Overlay/              NSPanel turtle overlay
 Packages/
-  PostureCore/          posture scoring, engine, calibration, distance, bubbles, pomodoro
+  PostureCore/          posture scoring, engine, calibration, distance, bubbles, pomodoro, pause
   PyeobugiAPI/          Codable events, KST time, usage segments, event store
 Config/                 Debug/Release xcconfig (API_BASE_URL)
 docs/                   design notes and decisions

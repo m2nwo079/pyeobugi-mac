@@ -71,6 +71,7 @@ tuned.pitch    = baseline.pitch + (enterPitch - baseEnterPitch)
 | `Distance.swift` | 앉은 거리 변화 감지 |
 | `Feedback.swift` | 화면 단계 (`uncalibrated`, `unavailable`, `good`, `pendingBad`, `bad`, `recovering`). 초기 단계는 `unavailable` |
 | `Pet.swift` | 거북이 표시 상태(`away`, `bad`, `good`), 목 길이, 교정 강도(진입 각도, 목 시작 지연) |
+| `Pause.swift` | 메뉴 막대 일시정지(`DetectionPause`): 끝나는 시각, 재개 판단(`endIfDue`). 고르는 시간(`PauseOption`) 30분·1시간·다시 켤 때까지 |
 
 ### 시간 상수
 
@@ -190,3 +191,4 @@ tuned.pitch    = baseline.pitch + (enterPitch - baseEnterPitch)
 | 2026-11-27 | Pet 최초 구현 | 명세 기준 |
 | 2026-11-28 | 기준 잡기 시간 제한 판정 추가 | 샘플이 끊겨도 완료 또는 실패가 나오도록 |
 | 2026-11-28 | 교정 강도별 진입 각도 추가 (느슨 15°, 보통 10°, 엄격 6.5°). 기준 pitch를 옮겨 회복 기준도 함께 옮긴다 | 교정 강도별 판정 각도 |
+| 2026-11-29 | 일시정지 시간 추가 (30분, 1시간, 다시 켤 때까지) | 메뉴 막대 일시정지 |
