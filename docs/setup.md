@@ -190,3 +190,15 @@ git push origin v0.1.0
 ```
 
 태그 푸시는 브랜치 푸시가 아니므로 pre-push 훅에 막히지 않는다.
+
+## 7. 테스트용 dmg (ad-hoc 서명)
+
+```bash
+scripts/make-dmg.sh
+# build/release/Pyeobugi-<version>.dmg
+```
+
+- Release 빌드 → `get-task-allow`를 뺀 엔타이틀먼트로 ad-hoc 재서명(하드닝 런타임 유지) → 앱과 `Applications` 바로가기를 담은 dmg 순서다.
+  서명, 하드닝 런타임, 샌드박스·카메라 엔타이틀먼트가 없으면 멈춘다.
+- 버전은 빌드된 앱의 `CFBundleShortVersionString`(`MARKETING_VERSION`)에서 읽는다. 결과물은 `build/` 아래라 커밋되지 않는다.
+- 공증하지 않았으므로 다른 Mac에서는 Gatekeeper가 처음 실행을 막는다. ad-hoc 서명은 빌드마다 서명이 달라 카메라 권한을 다시 물을 수 있다.
