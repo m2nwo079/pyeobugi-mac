@@ -102,7 +102,7 @@ final class TurtleOverlay {
         corner = TimerCorner(timer: timer)
         let defaults = UserDefaults.standard
         // bool(forKey:) and integer(forKey:) also read launch arguments such as `-showTurtle NO`, which arrive as strings
-        defaults.register(defaults: [Self.visibleKey: true, Self.studyTimerKey: false, Self.stretchReminderKey: true, Self.overFullScreenKey: true, Self.turtleSizeKey: TurtleScale.default.rawValue, Self.awayPauseKey: false])
+        defaults.register(defaults: [Self.visibleKey: true, Self.studyTimerKey: false, Self.stretchReminderKey: true, Self.overFullScreenKey: false, Self.turtleSizeKey: TurtleScale.default.rawValue, Self.awayPauseKey: false])
         isVisible = defaults.bool(forKey: Self.visibleKey)
         sensitivity = (defaults.object(forKey: Self.sensitivityKey) as? Int).flatMap(Sensitivity.init(rawValue:)) ?? .default
         studyTimerOn = defaults.bool(forKey: Self.studyTimerKey)
