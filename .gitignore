@@ -26,7 +26,7 @@ Packages/*/.build/
 Packages/*/.swiftpm/
 
 # Local-only settings and secrets
-Config/*.local.xcconfig
+PyeobugiMac/Config/*.local.xcconfig
 *.p12
 *.cer
 *.mobileprovision

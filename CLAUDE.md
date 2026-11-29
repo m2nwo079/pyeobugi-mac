@@ -43,17 +43,17 @@ PyeobugiMac/            app target: SwiftUI, menu bar, windows
   Capture/              AVCaptureSession + Vision (pitch, face size)
   MainWindow/           main window: sidebar, report, settings
   Overlay/              NSPanel turtle overlay
+  Config/               Debug/Release xcconfig (API_BASE_URL)
 Packages/
   PostureCore/          posture scoring, engine, calibration, distance, bubbles, pomodoro, pause
   PyeobugiAPI/          Codable events, KST time, usage segments, event store
-Config/                 Debug/Release xcconfig (API_BASE_URL)
 docs/                   design notes and decisions
 ```
 
 ## 빌드와 실행
 
 - Xcode에서 `PyeobugiMac` 스킴 실행. 로직 테스트는 `cd Packages/PostureCore && swift test`, `cd Packages/PyeobugiAPI && swift test`.
-- Debug는 `http://localhost:8080/api`(로컬 서버), Release는 운영 서버를 쓴다 (`Config/*.xcconfig`).
+- Debug는 `http://localhost:8080/api`(로컬 서버), Release는 운영 서버를 쓴다 (`PyeobugiMac/Config/*.xcconfig`).
 - 로컬 서버 실행 방법과 초기 세팅은 `docs/setup.md` 참고.
 
 ## 문서 위치

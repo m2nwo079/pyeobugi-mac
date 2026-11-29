@@ -21,6 +21,7 @@
   차트는 Swift Charts 대신 SwiftUI 도형 (`docs/report.md`)
 - 감지 중 CPU: 감지만 할 때 카메라 15fps. 합계 41.41% → 25.89% (`docs/detection.md` 카메라 설정).
   1280×720 형식은 평균 pitch 차이 1.66°(기준 1.5°)로 하지 않음 (`docs/detection.md` 감지 중 1280×720 형식)
+- 설정 파일: xcconfig를 `PyeobugiMac/Config/` 하나로 정리
 
 ## 남은 일
 
@@ -37,8 +38,6 @@
    로그인으로 켜졌는지 판별하는 방법은 확인 필요
 3. **다중 모니터**: 지금 거북이는 주 화면에만 나온다
 4. **설정 객체 분리**: 감지 쪽 설정(교정 강도, 자리비움)이 `TurtleOverlay`에 있다. 설정 상태를 별도 객체로 떼어 낸다
-5. **xcconfig 위치 정리**: 루트 `Config/`와 `PyeobugiMac/Config/`에 같은 파일이 있고, 프로젝트는 `PyeobugiMac/Config/`를 쓴다.
-   `CLAUDE.md`와 `docs/setup.md`는 `Config/`를 가리킨다. 한쪽으로 합치고 문서를 맞춘다
 
 ### 배포
 
