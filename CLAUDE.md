@@ -31,6 +31,7 @@
 
 - 코드 안의 모든 텍스트(주석, 로그, 식별자)는 영어. 사용자에게 보이는 UI 문자열만 한국어.
 - 주석은 코드와 같은 줄에 쓰지 않고 항상 윗줄에 따로 쓴다.
+- 주석에 작업용 표식을 넣지 않는다.
 - 앱 타깃은 기본 액터 격리가 `MainActor`다. 카메라 델리게이트처럼 다른 큐에서 불리는 코드는 `nonisolated`로 표시하고,
   결과는 `Task { @MainActor in ... }`로 넘긴다.
 - `PostureCore`는 UI·AVFoundation·Vision을 import하지 않는 순수 Swift로 유지한다 (값 타입, `Sendable`).
@@ -64,5 +65,6 @@ docs/                   design notes and decisions
 - `docs/intro.md`: 온보딩 시작 화면 단계, 시간·이징·확률 상수, 부분별 그리는 방법
 - `docs/app-window.md`: 메인 창(사이드바, 리포트, 설정) 레이아웃·크기·글꼴 상수와 창을 여는 계기
 - `docs/backend-integration.md`: API, 이벤트 종류, 인코딩 규칙
+- `docs/report.md`: 리포트 데이터 흐름, 계산 규칙, 서버 구현으로 바꿀 때 주의점, 화면 문구와 달력 동작
 - `docs/events.md`: 로컬 이벤트 기록 시점, 사용 구간, 저장 형식·위치, 보관·상한, 비정상 종료·잠자기 처리
 - `docs/roadmap.md`: 작업 순서와 미결정 사항
