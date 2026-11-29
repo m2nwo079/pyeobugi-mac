@@ -23,21 +23,23 @@ struct ReportData: View {
 
     private var stats: some View {
         let day = summary.day
-        let yesterday = summary.yesterday
+        // Yesterday counts as recorded when it had usage time, the same test that decides whether a day's
+        // report shows data; without it no card compares with yesterday
+        let yesterday: PeriodSummary? = summary.yesterday.usageSeconds > 0 ? summary.yesterday : nil
         let noYesterday = "어제 기록이 없어요"
         return HStack(spacing: 12) {
             StatCard(title: "정자세 유지율",
                      parts: [(day.postureKeepRate.map(String.init) ?? "–", "%")],
-                     note: compare(day.postureKeepRate, yesterday.postureKeepRate, "%p", "올랐어요", "줄었어요") ?? noYesterday)
+                     note: compare(day.postureKeepRate, yesterday?.postureKeepRate, "%p", "올랐어요", "줄었어요") ?? noYesterday)
             StatCard(title: "거북목 횟수",
                      parts: [("\(day.turtleNeckCount)", "회")],
-                     note: compare(day.turtleNeckCount, yesterday.turtleNeckCount, "회", "늘었어요", "줄었어요") ?? noYesterday)
+                     note: compare(day.turtleNeckCount, yesterday?.turtleNeckCount, "회", "늘었어요", "줄었어요") ?? noYesterday)
             StatCard(title: "뽀모도로 완료",
                      parts: [("\(day.pomodoroCount)", "개")],
                      note: "이번 주 누적 \(summary.week.pomodoroCount)개")
             StatCard(title: "총 사용 시간",
                      parts: durationParts(day.usageSeconds),
-                     note: compare(Self.minutes(day.usageSeconds), Self.minutes(yesterday.usageSeconds),
+                     note: compare(Self.minutes(day.usageSeconds), yesterday.map { Self.minutes($0.usageSeconds) },
                                    "분", "늘었어요", "줄었어요") ?? noYesterday)
         }
     }
@@ -346,9 +348,11 @@ private struct BadTimeline: View {
         return end - start >= Self.tick ? (start, end) : (start, clamp(start + Self.span))
     }
 
-    // 0 to 23 as "오전 9시대", "오후 2시대", "저녁 7시대"
+    // 0 to 23 as "밤 12시대", "오전 9시대", "낮 12시대", "오후 2시대", "저녁 7시대"
     private static func hourBand(_ hour: Int) -> String {
+        if hour == 0 { return "밤 12시대" }
         if hour < 12 { return "오전 \(hour)시대" }
+        if hour == 12 { return "낮 12시대" }
         if hour < 18 { return "오후 \(hour - 12)시대" }
         return "저녁 \(hour - 12)시대"
     }
@@ -357,7 +361,8 @@ private struct BadTimeline: View {
         var bands: [String] = []
         for band in hours.map({ hourBand($0) }) where !bands.contains(band) { bands.append(band) }
         switch bands.count {
-        case 0: return "오늘은 거북목이 없었어요"
+        // Detections that never reach the minimum count in any one hour
+        case 0: return "특별히 몰린 시간대는 없어요"
         case 1: return "\(bands[0])에 몰려 있어요"
         default: return "\(bands[0])와 \(bands[1])에 몰려 있어요"
         }
