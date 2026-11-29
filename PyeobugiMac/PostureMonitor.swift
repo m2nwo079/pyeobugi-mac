@@ -220,7 +220,7 @@ final class PostureMonitor {
         if await capture.start() {
             camera = .running
         } else {
-            camera = AVCaptureDevice.default(for: .video) == nil ? .unavailable : .failed
+            camera = FaceCapture.preferredDevice() == nil ? .unavailable : .failed
         }
     }
 

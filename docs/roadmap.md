@@ -66,5 +66,5 @@
   - 시도했으나 기준 초과로 하지 않음: 감지 중 카메라 형식 1280×720. 평균 pitch 차이 1.66°(기준 1.5°), CPU 차이 −0.07%p (`docs/detection.md` 감지 중 1280×720 형식)
   - 남음: 영상 형식 `420f`, Vision 요청 정리.
     시스템 비디오 효과(리액션 등)는 `cameracaptured` 안에서 작은 비중이라 `Info.plist` 키는 제안으로만 남긴다
-- 카메라 장치 선택 규칙: 지금은 `AVCaptureDevice.default(for: .video)`라 내장 카메라가 잡혔지만, iPhone 연속성 카메라가 연결됐을 때 어느 장치를 쓸지 정하지 않았다.
-  사용자가 고른 카메라(`systemPreferredCamera`)를 따를지 정하고 동작을 확인한다
+- 카메라 장치 선택: 내장 카메라 우선, 없으면 `systemPreferredCamera`, 실행 중에는 바꾸지 않는 것으로 정했다 (`docs/detection.md` 카메라 설정).
+  남음: iPhone 연속성 카메라를 연결한 상태와 내장 카메라가 없는 Mac에서 동작 확인
