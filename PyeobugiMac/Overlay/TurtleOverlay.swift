@@ -105,6 +105,7 @@ final class TurtleOverlay {
         recorder.settingsLoaded(studyTimer: studyTimerOn, stretch: stretchReminder, overlay: isVisible)
         // The first saved baseline ends onboarding, so the overlay may appear now
         monitor.onBaselineSaved = { [weak self] in self?.apply() }
+        monitor.onPauseChanged = { [weak self] in self?.apply() }
         let center = NotificationCenter.default
         // Windows are created once the app has finished launching
         center.addObserver(forName: NSApplication.didFinishLaunchingNotification, object: nil, queue: .main) { [weak self] _ in
@@ -125,17 +126,18 @@ final class TurtleOverlay {
     }
 
     // The single place that decides what the overlay shows.
-    // Nothing appears before onboarding ends, so the turtle never walks over the calibration window
+    // Nothing appears before onboarding ends, so the turtle never walks over the calibration window.
+    // A menu bar pause hides both panels; the study timer keeps running
     private func apply() {
-        let onboarded = PostureMonitor.isOnboarded
-        let turtleShown = onboarded && isVisible
+        let allowed = PostureMonitor.isOnboarded && !monitor.pause.isPaused
+        let turtleShown = allowed && isVisible
         if turtleShown, panel == nil {
             show()
         } else if !turtleShown, panel != nil {
             hide()
         }
         // Without the turtle there is no head to put the timer over
-        corner.setShown(onboarded && !isVisible && studyTimerOn)
+        corner.setShown(allowed && !isVisible && studyTimerOn)
     }
 
     // A transparent click-through panel over every Space

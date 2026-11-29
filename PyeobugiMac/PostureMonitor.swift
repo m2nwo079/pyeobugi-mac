@@ -1,3 +1,4 @@
+import AppKit
 import AVFoundation
 import Observation
 import PostureCore
@@ -36,12 +37,16 @@ final class PostureMonitor {
     // Detection time for the sidebar timer, in memory only: pausing keeps it, ending resets it
     private(set) var detectingSince: Date?
     private(set) var detectedBefore: TimeInterval = 0
+    // Menu bar pause; detection and the camera are off until it ends or detection is started again
+    private(set) var pause = DetectionPause()
     // Sitting distance compared with the baseline; read by polling, so not observed
     @ObservationIgnored private(set) var distance = DistanceState.initial
     // Moves the entry angle; applied from the next sample without resetting the engine
     @ObservationIgnored var sensitivity = Sensitivity.default
     // Called after a baseline is saved and onboarding is marked complete
     @ObservationIgnored var onBaselineSaved: (() -> Void)?
+    // Called when a pause starts or ends, since the overlay hides while paused
+    @ObservationIgnored var onPauseChanged: (() -> Void)?
     // Receives usage, bad posture and calibration events; set by the app before detection starts
     @ObservationIgnored var recorder: EventRecorder?
 
@@ -53,6 +58,8 @@ final class PostureMonitor {
     @ObservationIgnored private var isPreviewing = false
     // True while a window that uses the camera is open
     @ObservationIgnored private var isCameraHeld = false
+    // Waits for the end of a timed pause
+    @ObservationIgnored private var resumeWatch: Task<Void, Never>?
 
     var session: AVCaptureSession { capture.session }
 
@@ -73,6 +80,18 @@ final class PostureMonitor {
             onSample: { [weak self] sample in self?.ingest(sample) },
             onMarks: { [weak self] time, marks in self?.receive(marks, at: time) }
         )
+        // A pause that ended while the Mac was asleep resumes on wake
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                Task { await self.resumeIfDue() }
+            }
+        }
+    }
+
+    // Wall clock, so time asleep counts toward a timed pause
+    static func wallClock() -> TimeInterval {
+        Date().timeIntervalSinceReferenceDate
     }
 
     func toggleDetection() async {
@@ -83,7 +102,9 @@ final class PostureMonitor {
         }
     }
 
+    // Any start, from the sidebar, the menu or the end of a pause, ends the pause
     func start() async {
+        clearPause()
         await openCameraDevice()
         guard camera == .running else { return }
         isDetecting = true
@@ -97,6 +118,7 @@ final class PostureMonitor {
 
     // Stops detection and clears the sidebar timer
     func end() {
+        clearPause()
         if isDetecting { stop() }
         detectedBefore = 0
     }
@@ -110,6 +132,43 @@ final class PostureMonitor {
         distance = .initial
         feedback = updateFeedback(feedback, engine: engine, at: FaceCapture.now(), calibrated: baseline != nil, transitions: [])
         closeCameraIfUnused()
+    }
+
+    // Closes the open usage segment and the camera like stop, keeping the sidebar's elapsed time
+    func pause(_ option: PauseOption) {
+        guard isDetecting else { return }
+        stop()
+        pause.start(for: option.duration.map { $0 * FastTimers.scale }, at: Self.wallClock())
+        onPauseChanged?()
+        guard let until = pause.until else { return }
+        resumeWatch = Task { [weak self] in
+            // A timer can fire late or early around sleep, so the wall clock is checked again on wake
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(max(0, until - Self.wallClock()) + 0.05))
+                guard !Task.isCancelled, let self else { return }
+                if await self.resumeIfDue() { return }
+            }
+        }
+    }
+
+    @discardableResult
+    private func resumeIfDue() async -> Bool {
+        guard pause.endIfDue(at: Self.wallClock()) else { return false }
+        pauseEnded()
+        await start()
+        return true
+    }
+
+    private func clearPause() {
+        guard pause.isPaused else { return }
+        pause.cancel()
+        pauseEnded()
+    }
+
+    private func pauseEnded() {
+        resumeWatch?.cancel()
+        resumeWatch = nil
+        onPauseChanged?()
     }
 
     // Opens the camera for a window without starting detection, so nothing is scored or accumulated.
