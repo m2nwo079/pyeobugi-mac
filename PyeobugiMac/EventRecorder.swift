@@ -34,16 +34,25 @@ final class EventRecorder {
         }
     }
 
-    // Events/ under the app's Application Support folder (inside the sandbox container).
+    // Events/ under the app's Application Support folder (inside the sandbox container)
+    private static let directory = URL.applicationSupportDirectory.appending(path: "Events")
+
     // Without a store the app keeps running and records nothing
     static func openDefault() -> EventRecorder {
-        let directory = URL.applicationSupportDirectory.appending(path: "Events")
         do {
             return EventRecorder(store: try FileEventStore(directory: directory))
         } catch {
             log.error("Event store unavailable: \(error.localizedDescription, privacy: .public)")
             return EventRecorder(store: nil)
         }
+    }
+
+    // Reports read the stored files off the main actor and add the segment still being measured.
+    // Without a store the folder may not exist, and the report shows its error state
+    func reportSource() -> any ReportSource {
+        let directory = Self.directory
+        return LocalReportSource(read: { try FileEventStore.events(in: directory, from: $0, through: $1) },
+                                 openSegments: { [weak self] in self?.openSegments() ?? [] })
     }
 
     func sessionStarted() {
@@ -139,11 +148,15 @@ final class EventRecorder {
         }
     }
 
+    private func openSegments() -> [Event] {
+        usage.snapshot().map { Event(sessionId: sessionId, payload: .usageSegment($0)) }
+    }
+
     // Saves the open segment so a crash loses at most one checkpoint interval
     private func checkpoint(at now: Date) {
         checkpointAt = now
         guard let store else { return }
-        let pending = usage.snapshot().map { Event(sessionId: sessionId, payload: .usageSegment($0)) }
+        let pending = openSegments()
         guard !pending.isEmpty || hasPending else { return }
         do {
             try store.savePending(pending)

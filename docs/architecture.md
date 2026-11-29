@@ -8,7 +8,8 @@ Camera (AVCaptureSession)
   → PostureCore: smoothing → score → engine state machine → feedback
   → App: overlay, menu bar, main window (report, settings), bubbles
   → EventRecorder → PyeobugiAPI: anonymous events, usage segments → EventStore (local files)
-  → later: unsent events → POST /api/events
+  → LocalReportSource (ReportSource): stored events + open segment → ReportCalculator → ReportModel → report screen
+  → later: unsent events → POST /api/events, report from GET /api/reports/summary
 ```
 
 pitch·얼굴 크기·기준값은 `PostureCore`와 앱 안에서만 쓰이고 `PyeobugiAPI`로 넘어가지 않는다.
@@ -19,7 +20,7 @@ pitch·얼굴 크기·기준값은 `PostureCore`와 앱 안에서만 쓰이고 `
 | --- | --- | --- |
 | `PyeobugiMac` (앱) | SwiftUI 화면, 메뉴 막대, 오버레이, 카메라, Vision | `PostureCore`, `PyeobugiAPI` |
 | `PostureCore` | 점수, 상태 기계, 평활, 기준 잡기, 거리 변화 | 없음 (Foundation만) |
-| `PyeobugiAPI` | `Codable` 이벤트, KST 시각, 사용 구간, 이벤트 저장소. 기기 등록·전송·리포트 조회는 서버 연동 단계 | Foundation |
+| `PyeobugiAPI` | `Codable` 이벤트, KST 시각, 사용 구간, 이벤트 저장소, 리포트 응답 모델·계산·`ReportSource`. 기기 등록·전송·서버 리포트 조회는 서버 연동 단계 | Foundation |
 
 ## 기능별 구현
 
@@ -44,8 +45,10 @@ pitch·얼굴 크기·기준값은 `PostureCore`와 앱 안에서만 쓰이고 `
 | 교정 강도 | 설정 화면 3단 슬라이더(느슨하게·보통·엄격하게), `UserDefaults` 키 `sensitivity`(`Sensitivity.rawValue`, 기본 보통). `TurtleOverlay`가 `PostureMonitor.sensitivity`에 넘겨 판정 각도(진입 느슨 15°·보통 10°·엄격 6.5°)를 바꾸고, 목이 늘어나기 시작하는 지연도 바꾼다. 나쁜 자세 확정 시간은 그대로다 (`docs/detection.md` 교정 강도별 판정 각도, 펫 표시 상수) |
 | 반응 시간 로그 | `os.Logger` debug, 범주 `posture`. 후보 시작, 확정, 목 요청, 목 늘어남 시작, 회복 시각만 `FaceCapture.now()` 기준으로 남긴다. pitch·크기·점수는 남기지 않는다 (`docs/detection.md` 반응 지연) |
 | 메뉴 막대 | SwiftUI `MenuBarExtra`, 템플릿 이미지 아이콘. 메뉴: 상태, 카메라 권한 안내, 기준 잡기 진행 문구, 감지 시작·정지, 펴부기 열기, 기준 잡기, 거북이 표시, 종료. 나머지 설정은 설정 화면에만 둔다 |
-| 메인 창 (리포트·설정) | `NSWindow` + `NSHostingController`(`MainWindow`), 1280×832 고정 레이아웃을 가운데에 둔다. 사이드바로 화면을 바꾸고 감지를 시작·일시정지·종료한다. 실행 시(온보딩 완료 상태), 온보딩 완료, 메뉴 "펴부기 열기", 실행 중 재실행(`applicationShouldHandleReopen`)에서 연다. 리포트 화면은 `ReportState`만 받아 그린다. 상수는 `docs/app-window.md` |
-| 리포트 차트 | Swift Charts |
+| 메인 창 (리포트·설정) | `NSWindow` + `NSHostingController`(`MainWindow`), 최소 1280×832. 사이드바는 고정 폭이고 본문은 창 크기에 맞춰 최대 폭 1440까지 늘어난다. 사이드바로 화면을 바꾸고 감지를 시작·일시정지·종료한다. 실행 시(온보딩 완료 상태), 온보딩 완료, 메뉴 "펴부기 열기", 실행 중 재실행(`applicationShouldHandleReopen`)에서 연다. 리포트 화면은 `ReportState`만 받아 그린다. 상수는 `docs/app-window.md` |
+| 리포트 | `EventRecorder.reportSource()`가 만든 `LocalReportSource`(`ReportSource` 프로토콜)가 저장 파일과 열린 사용 구간으로 서버와 같은 규칙의 리포트를 계산한다. 파일 읽기와 계산은 메인 액터 밖에서 한다. `ReportModel`이 상태로 바꿔 화면에 넘긴다. 서버로 바꿀 때는 `ReportSource` 구현만 바꾼다. 규칙은 `docs/report.md` |
+| 리포트 차트 | Swift Charts 없이 SwiftUI 도형(둥근 사각형 막대, `Circle().trim` 도넛, 점 타임라인)으로 그린다 |
+| 날짜 선택과 달력 | 버튼이 `anchorPreference`로 위치를 알리고, 리포트 화면을 덮는 맨 위 레이어(`overlayPreferenceValue`)가 바깥 클릭용 투명 레이어 위에 달력을 그린다 |
 | Dock 아이콘 | 제목 막대가 있는 창(메인, 온보딩·기준 잡기)이 열려 있는 동안만 activation policy `.regular`로 Dock과 Cmd+Tab에 보이고, 마지막 창이 닫히면(`NSWindow.willCloseNotification`) `.accessory`로 메뉴 막대 전용이 된다. Dock으로 내린 창도 열린 창으로 센다. 오버레이 패널은 제목 막대가 없어 세지 않는다. `LSUIElement`는 쓰지 않으므로 실행 직후에는 `.regular`이고, 실행할 때 항상 창을 연다. 창은 `NSWindow.bringToFront()`로 정책을 `.regular`로 바꾼 뒤 키 창으로 만들고 앱을 활성화한다. Dock 아이콘 클릭과 재실행(`applicationShouldHandleReopen`)은 열린 창 중 맨 앞 창을 앞으로 가져오고, 열린 창이 없으면 메인 창을 연다 (`AppDelegate`) |
 | 설정 | `UserDefaults`. 메뉴·설정 화면·오버레이가 같은 `TurtleOverlay` 인스턴스의 속성을 쓴다 |
 | `deviceSecret` | 키체인 |

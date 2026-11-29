@@ -25,7 +25,7 @@ struct PyeobugiMacApp: App {
         monitor.recorder = recorder
         let onboarding = OnboardingWindow(monitor: monitor)
         let overlay = TurtleOverlay(monitor: monitor, recorder: recorder) { onboarding.show(calibrationOnly: true) }
-        let main = MainWindow(monitor: monitor, overlay: overlay) { onboarding.show(calibrationOnly: true) }
+        let main = MainWindow(monitor: monitor, overlay: overlay, reportSource: recorder.reportSource()) { onboarding.show(calibrationOnly: true) }
         onboarding.onFinished = { main.show(.report) }
         AppDelegate.reopen = { main.show() }
         _monitor = State(initialValue: monitor)

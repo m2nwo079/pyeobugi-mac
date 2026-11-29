@@ -1,5 +1,6 @@
 import AppKit
 import Observation
+import PyeobugiAPI
 import SwiftUI
 
 enum MainScreen {
@@ -10,18 +11,22 @@ enum MainScreen {
 // state survive until the app quits
 @Observable
 final class MainWindow {
-    // Every screen is laid out for this size; a larger window centers it over the background
+    // The smallest window; a larger one widens the body next to the fixed-width sidebar
     static let size = CGSize(width: 1280, height: 832)
+    // Beyond this the body stops widening and stays centered in the space beside the sidebar
+    static let maxBodyWidth: CGFloat = 1440
 
     var screen = MainScreen.report
     var collapsed = false
+    let report: ReportModel
 
     @ObservationIgnored private let monitor: PostureMonitor
     @ObservationIgnored private let overlay: TurtleOverlay
     @ObservationIgnored private let recalibrate: () -> Void
     @ObservationIgnored private var window: NSWindow?
 
-    init(monitor: PostureMonitor, overlay: TurtleOverlay, recalibrate: @escaping () -> Void) {
+    init(monitor: PostureMonitor, overlay: TurtleOverlay, reportSource: any ReportSource, recalibrate: @escaping () -> Void) {
+        self.report = ReportModel(source: reportSource)
         self.monitor = monitor
         self.overlay = overlay
         self.recalibrate = recalibrate
@@ -62,15 +67,19 @@ private struct MainView: View {
                 VStack(alignment: .leading, spacing: 21) {
                     switch main.screen {
                     case .report:
-                        ReportScreen(state: .empty)
+                        ReportScreen(state: main.report.state, date: main.report.date, recordedDays: main.report.recordedDays,
+                                     select: main.report.select, retry: main.report.retry, retrying: main.report.retrying)
+                            .onAppear { main.report.open() }
                     case .settings:
                         SettingsScreen(overlay: overlay, monitor: monitor, recalibrate: recalibrate)
                     }
                 }
-                .frame(width: main.collapsed ? 1140 : 976)
-                .frame(maxHeight: .infinity)
+                // Top aligned; the report cards take the height left below the title
+                .frame(maxWidth: MainWindow.maxBodyWidth, maxHeight: .infinity, alignment: .top)
+                .padding(.vertical, 34)
+                .frame(maxWidth: .infinity)
+                .padding(.trailing, 24)
             }
-            .frame(width: MainWindow.size.width, height: MainWindow.size.height, alignment: .topLeading)
         }
         .frame(minWidth: MainWindow.size.width, minHeight: MainWindow.size.height)
     }
@@ -99,7 +108,8 @@ private struct Sidebar: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 36)
-        .frame(width: collapsed ? 80 : 240, height: 805)
+        .frame(width: collapsed ? 80 : 240)
+        .frame(maxHeight: .infinity)
         .background(Color.main1, in: RoundedRectangle(cornerRadius: 12))
         .contentShape(Rectangle())
         .onTapGesture { main.collapsed.toggle() }
@@ -223,9 +233,17 @@ struct Card<Content: View>: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: Alignment(horizontal: alignment, vertical: .center))
-        .frame(height: height)
-        .background(.white, in: RoundedRectangle(cornerRadius: 12))
-        .shadow(color: Color(red: 26 / 255, green: 40 / 255, blue: 46 / 255).opacity(0.05), radius: 8, x: 4, y: 4)
+        // A card given a height is at least that tall and grows with the window
+        .frame(minHeight: height, maxHeight: height == nil ? nil : .infinity)
+        .cardBackground()
+    }
+}
+
+extension View {
+    // The white rounded background and soft shadow of every card
+    func cardBackground() -> some View {
+        background(.white, in: RoundedRectangle(cornerRadius: 12))
+            .shadow(color: Color(red: 26 / 255, green: 40 / 255, blue: 46 / 255).opacity(0.05), radius: 8, x: 4, y: 4)
     }
 }
 
