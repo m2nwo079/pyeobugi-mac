@@ -71,6 +71,7 @@ tuned.pitch    = baseline.pitch + (enterPitch - baseEnterPitch)
 | `Distance.swift` | 앉은 거리 변화 감지 |
 | `Feedback.swift` | 화면 단계 (`uncalibrated`, `unavailable`, `good`, `pendingBad`, `bad`, `recovering`). 초기 단계는 `unavailable` |
 | `Pet.swift` | 거북이 표시 상태(`away`, `bad`, `good`), 목 길이, 교정 강도(진입 각도, 목 시작 지연) |
+| `Pause.swift` | 메뉴 막대 일시정지(`DetectionPause`): 끝나는 시각, 재개 판단(`endIfDue`). 고르는 시간(`PauseOption`) 30분·1시간·다시 켤 때까지 |
 
 ### 시간 상수
 
@@ -83,13 +84,22 @@ tuned.pitch    = baseline.pitch + (enterPitch - baseEnterPitch)
 | 자세 변화 중 간격 | 0.25초 (4Hz) |
 | 부재 시 간격 | 3초 (0.33Hz), 부재 60초 이후 적용 |
 | 평활 시상수 | 1초 |
+| 자리비움 감지 멈춤 (`awayStopAfter`) | 얼굴이 5분 안 보이면. "자리비움 시 카메라 꺼짐"을 켰을 때만 |
 
 기준 잡기 중에는 최소 유효 샘플을 확보하기 위해 0.25초 간격으로 감지한다. 감지가 꺼져 있어도 같다.
 다음 감지 시각은 `nextDetection`이 정한다: 기준 잡기 중이면 0.25초 뒤, 감지 중이면 적응형 간격 뒤, 둘 다 아니면 감지하지 않는다.
 
 코드의 시간 값은 모두 초 단위 `TimeInterval`이다 (`Engine.swift`의 `Timing`).
 
-카메라는 계속 돌리되, 이 간격에 맞춰 일부 프레임만 Vision에 넘긴다. 장시간 부재 시에는 카메라 세션 자체를 멈춘다 (카메라 표시등).
+카메라는 계속 돌리되, 이 간격에 맞춰 일부 프레임만 Vision에 넘긴다.
+
+설정 화면 "자리비움 시 카메라 꺼짐"(`UserDefaults` 키 `awayPause`, 기본 꺼짐)을 켜면, 감지 중 얼굴이 `awayStopAfter`(5분) 동안 안 보일 때 감지를 멈추고 카메라 세션도 닫는다 (카메라 표시등이 꺼진다).
+
+- 시작 시각은 얼굴이 없는 첫 샘플이다(`missingSince`). 엔진의 `lostAt`과 달리 감지를 시작한 뒤 얼굴이 한 번도 안 보여도 센다. 얼굴이 보이면 지운다
+- 시계는 감지 샘플 시각(`FaceCapture.now()`, 잠든 시간 포함)이다
+- 자리 비움(30초)은 사용 구간의 `UsageTiming.away`가 맡는다. 5분은 그보다 길어서 멈출 때는 이미 얼굴이 사라진 시점에서 구간이 끊겨 있다
+- 멈춘 뒤에는 자동으로 다시 켜지 않는다. 다음에 감지를 시작하면 멈춤 표시를 지운다
+- Debug `-fastTimers YES`에서는 60분의 1(5초)
 
 ### 기준 잡기 상수 (`Calibration.swift`)
 
@@ -190,3 +200,5 @@ tuned.pitch    = baseline.pitch + (enterPitch - baseEnterPitch)
 | 2026-11-27 | Pet 최초 구현 | 명세 기준 |
 | 2026-11-28 | 기준 잡기 시간 제한 판정 추가 | 샘플이 끊겨도 완료 또는 실패가 나오도록 |
 | 2026-11-28 | 교정 강도별 진입 각도 추가 (느슨 15°, 보통 10°, 엄격 6.5°). 기준 pitch를 옮겨 회복 기준도 함께 옮긴다 | 교정 강도별 판정 각도 |
+| 2026-11-29 | 일시정지 시간 추가 (30분, 1시간, 다시 켤 때까지) | 메뉴 막대 일시정지 |
+| 2026-11-29 | 자리비움 감지 멈춤 5분(`awayStopAfter`) 추가 | 자리비움 시 카메라 꺼짐 설정 |

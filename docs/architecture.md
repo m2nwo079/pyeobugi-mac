@@ -36,16 +36,18 @@ pitch·얼굴 크기·기준값은 `PostureCore`와 앱 안에서만 쓰이고 `
 | 거북이 오버레이 | `NSPanel` (borderless, nonactivating, 클릭 통과, 모든 Space, 토글에 따라 전체 화면 Space 포함) + 부위별 Core Animation 레이어(`TurtleView`), 디스플레이 링크로 프레임 수 조절. 동작과 상수는 `docs/overlay.md` |
 | 거북이 잡기·던지기 | 포인터가 거북이(또는 누를 수 있는 말풍선) 위에 있을 때만 `ignoresMouseEvents`를 끈다 (`TurtlePointer`). 클릭이 통과하는 동안은 마우스 이동 전역 모니터(추가 권한 없음), 받는 동안은 뷰 추적 영역과 마우스 이벤트로 포인터를 얻는다. 받거나 끄는 동안만 도는 디스플레이 링크가 프레임마다 거북이 밖·버튼 떼어짐을 확인해 클릭 통과로 되돌린다. 물리(`TurtleFlight`)는 그리기 디스플레이 링크 프레임마다 한 단계 |
 | 거북이 표시 토글 | 메뉴 `Toggle`과 설정 화면 "거북이 오버레이 표시", `UserDefaults` 키 `showTurtle` (기본 켜짐) |
-| 오버레이 표시 조건 | `TurtleOverlay.apply()` 한 곳에서 정한다. 온보딩(`onboarded`)이 끝나기 전에는 거북이·타이머 패널을 띄우지 않고, 기준을 저장하면 `PostureMonitor.onBaselineSaved`로 다시 판단한다. 전체 화면 Space에 띄울지는 "전체 화면에서도 표시" 토글(`UserDefaults` 키 `showOverFullScreen`, 기본 켜짐)이 `collectionBehavior`의 `.fullScreenAuxiliary`로 정하고, 바꾸면 열린 두 패널에 바로 적용한다. 꺼져 있으면 시스템이 그 Space에서 패널을 그리지 않을 뿐 패널은 닫지 않는다. 조건은 `docs/overlay.md` 띄우는 조건 |
+| 오버레이 표시 조건 | `TurtleOverlay.apply()` 한 곳에서 정한다. 온보딩(`onboarded`)이 끝나기 전에는 거북이·타이머 패널을 띄우지 않고, 기준을 저장하면 `PostureMonitor.onBaselineSaved`로 다시 판단한다. 전체 화면 Space에 띄울지는 "전체 화면에서도 표시" 토글(`UserDefaults` 키 `showOverFullScreen`, 기본 꺼짐)이 `collectionBehavior`의 `.fullScreenAuxiliary`로 정하고, 바꾸면 열린 두 패널에 바로 적용한다. 꺼져 있으면 시스템이 그 Space에서 패널을 그리지 않을 뿐 패널은 닫지 않는다. 조건은 `docs/overlay.md` 띄우는 조건 |
 | 말풍선 | `PostureCore`의 `BubblePicker`가 고르고, `TurtleBubbles`가 오버레이 갱신 루프에서 트리거를 넣는다. SwiftUI 뷰를 `NSHostingView`로 패널 컨테이너에 붙이고, `TurtleView`가 그린 프레임마다 머리 위로 옮긴다. 거리 말풍선은 `TurtlePointer`의 `tapArea`로 클릭을 받아 기준 잡기 창을 연다. 동작과 상수는 `docs/overlay.md` |
 | 앉은 거리 변화 | `PostureMonitor`가 감지 중 샘플마다 `stepDistance`로 갱신하고, 감지를 멈추면 초기화한다 |
 | 공부 타이머 | `PostureCore`의 `Pomodoro`를 `StudyTimer`가 1초마다 진행한다. 설정 화면 토글, `UserDefaults` 키 `studyTimer` (기본 꺼짐). 거북이를 꺼 두면 오른쪽 아래 작은 패널(`TimerCorner`)에 남은 시간만 띄운다 |
 | 스트레칭 알림 | 설정 화면 토글, `UserDefaults` 키 `stretchReminder` (기본 켜짐) |
-| Debug 짧은 시간 | Debug 빌드에서 실행 인자 `-fastTimers YES`면 분 단위 시간을 60분의 1로 (`FastTimers`) |
+| 자리비움 시 카메라 꺼짐 | 설정 화면 토글, `UserDefaults` 키 `awayPause` (기본 꺼짐). `TurtleOverlay`가 `PostureMonitor.awayPause`에 넘긴다. 얼굴이 5분 안 보이면 `stop()`으로 감지와 카메라를 끄고 다시 켜지 않는다. 안내는 메인 창 토스트와 메뉴 막대 (`docs/detection.md`, `docs/app-window.md` 자리비움 안내) |
+| Debug 짧은 시간 | Debug 빌드에서 실행 인자 `-fastTimers YES`면 분 단위 시간(공부 타이머, 말풍선 대기, 일시정지, 자리비움 감지 멈춤)을 60분의 1로 (`FastTimers`) |
 | 교정 강도 | 설정 화면 3단 슬라이더(느슨하게·보통·엄격하게), `UserDefaults` 키 `sensitivity`(`Sensitivity.rawValue`, 기본 보통). `TurtleOverlay`가 `PostureMonitor.sensitivity`에 넘겨 판정 각도(진입 느슨 15°·보통 10°·엄격 6.5°)를 바꾸고, 목이 늘어나기 시작하는 지연도 바꾼다. 나쁜 자세 확정 시간은 그대로다 (`docs/detection.md` 교정 강도별 판정 각도, 펫 표시 상수) |
 | 거북이 크기 | 키 `turtleSize`(기본 보통), 바로 반영, 이벤트 없음 (`docs/overlay.md`) |
 | 반응 시간 로그 | `os.Logger` debug, 범주 `posture`. 후보 시작, 확정, 목 요청, 목 늘어남 시작, 회복 시각만 `FaceCapture.now()` 기준으로 남긴다. pitch·크기·점수는 남기지 않는다 (`docs/detection.md` 반응 지연) |
-| 메뉴 막대 | SwiftUI `MenuBarExtra`, 템플릿 이미지 아이콘. 메뉴: 상태, 카메라 권한 안내, 기준 잡기 진행 문구, 감지 시작·정지, 펴부기 열기, 기준 잡기, 거북이 표시, 종료. 나머지 설정은 설정 화면에만 둔다 |
+| 메뉴 막대 | SwiftUI `MenuBarExtra`, 템플릿 이미지 아이콘. 메뉴: 상태, 카메라 권한 안내, 기준 잡기 진행 문구, 감지 시작·정지(일시정지 중에는 감지 다시 시작), 일시정지(감지 중일 때만), 펴부기 열기, 기준 잡기, 거북이 표시, 종료. 나머지 설정은 설정 화면에만 둔다 |
+| 일시정지 | 메뉴 막대 "일시정지" 하위 메뉴(30분, 1시간, 다시 켤 때까지). `PostureMonitor.pause`가 `stop()`으로 사용 구간을 마감하고 카메라를 끈 뒤 `PostureCore`의 `DetectionPause`에 끝나는 시각(벽시계)을 둔다. 상태 문구 "일시정지 중", 아이콘 `pause.circle.fill`. 끝나는 시각이 있으면 메뉴는 "감지 다시 시작 (HH:MM까지 일시정지)"(KST)이다. 그 시각까지 기다리는 `Task`와 잠에서 깨어날 때(`NSWorkspace.didWakeNotification`) 지났는지 확인해 다시 시작한다. `start()`와 `end()`는 일시정지를 푼다. 일시정지 중에는 오버레이를 숨긴다 (`docs/overlay.md` 띄우는 조건). Debug `-fastTimers YES`에서는 60분의 1 |
 | 메인 창 (리포트·설정) | `NSWindow` + `NSHostingController`(`MainWindow`), 최소 1280×832. 사이드바는 고정 폭이고 본문은 창 크기에 맞춰 최대 폭 1440까지 늘어난다. 사이드바로 화면을 바꾸고 감지를 시작·일시정지·종료한다. 실행 시(온보딩 완료 상태), 온보딩 완료, 메뉴 "펴부기 열기", 실행 중 재실행(`applicationShouldHandleReopen`)에서 연다. 리포트 화면은 `ReportState`만 받아 그린다. 상수는 `docs/app-window.md` |
 | 리포트 | `EventRecorder.reportSource()`가 만든 `LocalReportSource`(`ReportSource` 프로토콜)가 저장 파일과 열린 사용 구간으로 서버와 같은 규칙의 리포트를 계산한다. 파일 읽기와 계산은 메인 액터 밖에서 한다. `ReportModel`이 상태로 바꿔 화면에 넘긴다. 서버로 바꿀 때는 `ReportSource` 구현만 바꾼다. 규칙은 `docs/report.md` |
 | 리포트 차트 | Swift Charts 없이 SwiftUI 도형(둥근 사각형 막대, `Circle().trim` 도넛, 점 타임라인)으로 그린다 |

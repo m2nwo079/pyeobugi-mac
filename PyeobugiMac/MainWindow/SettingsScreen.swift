@@ -34,6 +34,7 @@ struct SettingsScreen: View {
             Text("기능").textStyle(.bodyBold).foregroundStyle(Color.grey900)
             feature("공부 타이머", "뽀모도로 타이머를 함께 사용해요", $overlay.studyTimerOn)
             feature("스트레칭 알림", "오래 앉아 있으면 스트레칭을 권해요", $overlay.stretchReminder)
+            feature("자리비움 시 카메라 꺼짐", "자리를 비우면 카메라를 자동으로 꺼요", $overlay.awayPause)
             feature("거북이 오버레이 표시", "자세가 무너지면 화면 위에 거북이가 나타나요", $overlay.isVisible)
             feature("전체 화면에서도 표시", "다른 앱을 전체 화면으로 쓸 때도 거북이와 타이머를 띄워요", $overlay.overFullScreen)
             VStack(alignment: .leading, spacing: 24) {

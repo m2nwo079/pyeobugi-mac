@@ -61,6 +61,8 @@ public enum Timing {
     public static let awayInterval: TimeInterval = 3
     public static let awaySlowdownAfter: TimeInterval = 60
     public static let smoothingTime: TimeInterval = 1
+    // With the away setting on, detection and the camera stop after the face is missing this long
+    public static let awayStopAfter: TimeInterval = 5 * 60
 }
 
 public func smoothSignal(_ previous: Double?, _ value: Double, elapsed: TimeInterval,
@@ -159,6 +161,12 @@ public func nextInterval(_ state: EngineState, now: TimeInterval) -> TimeInterva
         return Timing.awayInterval
     }
     return Timing.idleInterval
+}
+
+// When the face went missing, for the away stop: the first faceless sample, kept until a face is seen.
+// Unlike lostAt it also counts when no face has been seen since detection started
+public func missingSince(_ previous: TimeInterval?, sample: Sample) -> TimeInterval? {
+    sample.face == nil ? previous ?? sample.at : nil
 }
 
 // When the next frame should go to Vision; nil keeps the gate closed

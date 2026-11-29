@@ -1,6 +1,7 @@
 import AppKit
 import Observation
 import PostureCore
+import PyeobugiAPI
 import os
 
 // Owns the overlay panel, feeds posture into the turtle's neck and shows speech bubbles and the study timer
@@ -12,6 +13,7 @@ final class TurtleOverlay {
     static let stretchReminderKey = "stretchReminder"
     static let overFullScreenKey = "showOverFullScreen"
     static let turtleSizeKey = "turtleSize"
+    static let awayPauseKey = "awayPause"
     // How often posture is turned into a neck length
     static let updateInterval: TimeInterval = 0.1
 
@@ -45,6 +47,15 @@ final class TurtleOverlay {
     var stretchReminder: Bool {
         didSet {
             UserDefaults.standard.set(stretchReminder, forKey: Self.stretchReminderKey)
+            recordSettings()
+        }
+    }
+
+    // Stops detection and the camera after a long absence (passed to the monitor)
+    var awayPause: Bool {
+        didSet {
+            UserDefaults.standard.set(awayPause, forKey: Self.awayPauseKey)
+            monitor.awayPause = awayPause
             recordSettings()
         }
     }
@@ -91,20 +102,23 @@ final class TurtleOverlay {
         corner = TimerCorner(timer: timer)
         let defaults = UserDefaults.standard
         // bool(forKey:) and integer(forKey:) also read launch arguments such as `-showTurtle NO`, which arrive as strings
-        defaults.register(defaults: [Self.visibleKey: true, Self.studyTimerKey: false, Self.stretchReminderKey: true, Self.overFullScreenKey: true, Self.turtleSizeKey: TurtleScale.default.rawValue])
+        defaults.register(defaults: [Self.visibleKey: true, Self.studyTimerKey: false, Self.stretchReminderKey: true, Self.overFullScreenKey: false, Self.turtleSizeKey: TurtleScale.default.rawValue, Self.awayPauseKey: false])
         isVisible = defaults.bool(forKey: Self.visibleKey)
         sensitivity = (defaults.object(forKey: Self.sensitivityKey) as? Int).flatMap(Sensitivity.init(rawValue:)) ?? .default
         studyTimerOn = defaults.bool(forKey: Self.studyTimerKey)
         stretchReminder = defaults.bool(forKey: Self.stretchReminderKey)
         overFullScreen = defaults.bool(forKey: Self.overFullScreenKey)
         turtleSize = TurtleScale(rawValue: defaults.integer(forKey: Self.turtleSizeKey)) ?? .default
+        awayPause = defaults.bool(forKey: Self.awayPauseKey)
         // didSet does not run during init
         monitor.sensitivity = sensitivity
+        monitor.awayPause = awayPause
         corner.overFullScreen = overFullScreen
         timer.setRunning(studyTimerOn)
-        recorder.settingsLoaded(studyTimer: studyTimerOn, stretch: stretchReminder, overlay: isVisible)
+        recorder.settingsLoaded(toggles)
         // The first saved baseline ends onboarding, so the overlay may appear now
         monitor.onBaselineSaved = { [weak self] in self?.apply() }
+        monitor.onPauseChanged = { [weak self] in self?.apply() }
         let center = NotificationCenter.default
         // Windows are created once the app has finished launching
         center.addObserver(forName: NSApplication.didFinishLaunchingNotification, object: nil, queue: .main) { [weak self] _ in
@@ -121,21 +135,26 @@ final class TurtleOverlay {
 
     // Only the on/off switches the server knows; sensitivity, full-screen display and turtle size are not sent
     private func recordSettings() {
-        recorder.settingsChanged(studyTimer: studyTimerOn, stretch: stretchReminder, overlay: isVisible)
+        recorder.settingsChanged(toggles)
+    }
+
+    private var toggles: FeatureToggles {
+        FeatureToggles(studyTimer: studyTimerOn, stretch: stretchReminder, awayPause: awayPause, overlay: isVisible)
     }
 
     // The single place that decides what the overlay shows.
-    // Nothing appears before onboarding ends, so the turtle never walks over the calibration window
+    // Nothing appears before onboarding ends, so the turtle never walks over the calibration window.
+    // A menu bar pause hides both panels; the study timer keeps running
     private func apply() {
-        let onboarded = PostureMonitor.isOnboarded
-        let turtleShown = onboarded && isVisible
+        let allowed = PostureMonitor.isOnboarded && !monitor.pause.isPaused
+        let turtleShown = allowed && isVisible
         if turtleShown, panel == nil {
             show()
         } else if !turtleShown, panel != nil {
             hide()
         }
         // Without the turtle there is no head to put the timer over
-        corner.setShown(onboarded && !isVisible && studyTimerOn)
+        corner.setShown(allowed && !isVisible && studyTimerOn)
     }
 
     // A transparent click-through panel over every Space
