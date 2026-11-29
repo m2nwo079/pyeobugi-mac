@@ -1,70 +1,79 @@
 # 작업 순서와 미결정 사항
 
-## 작업 순서
+## 완료
 
-1. **저장소 세팅**: `docs/setup.md` 1~4번 (훅, Xcode 프로젝트, 패키지)
-2. **Vision 검증 기록**: 라벨별 기록을 모아 현재 상수가 Vision pitch에서도 맞는지 확인
-   - 라벨: 바른 자세 / 거북목(머리 내밀기) / 고개 숙임 / 필기·자료 보기
-   - 조명·거리를 바꿔 라벨당 2~3회
-   - 기록에는 pitch·크기·시각만 저장, 영상 저장 금지 (`recordings/`는 gitignore)
-   - 라벨별 오탐률·검출률로 비교한다
-3. **`PostureCore` 이식**: score → engine → calibration → distance → feedback 순, 테스트와 함께
-4. **최소 앱**: 카메라 + Vision + 엔진 연결, 메뉴 막대에 상태만 표시
-5. **온보딩**: 카메라 권한, 기준 잡기, 기준값 저장
-   - 완료: 시작·권한·기준 잡기 화면, 완료 여부 저장, 메뉴의 "기준 잡기" 창
-   - 완료: 기준 잡기 중 카메라 미리보기와 얼굴 영역·눈·코·입 표시
-   - 완료: 시작 화면 애니메이션 (로딩 → 노트북 등장 → 거북이 대기 → 확대·남색 덮기, `docs/intro.md`)
-6. **거북이 오버레이**
-7. **뽀모도로, 말풍선, 스트레칭 알림, 로그인 시 실행**
-   - 완료: 말풍선 6종과 고르기, 공부 타이머(집중 25분·휴식 5분), 스트레칭 알림, 거리 말풍선을 누르면 기준 잡기 (`docs/overlay.md`)
-   - 남음: 로그인 시 실행 (로그인으로 실행될 때 메인 창을 띄울지 함께 정한다. 띄우지 않으면 실행 직후 `.regular`라 Dock 아이콘이 남으므로 `.accessory`로 바꿔야 한다)
-8. **메인 창과 설정**
-   - 완료: 1280×832 메인 창, 사이드바(화면 전환, 감지 시작·일시정지·종료, 접기), 설정 화면, 리포트 빈 상태,
-     온보딩 완료·실행·재실행·메뉴에서 창 열기, 메뉴 정리 (`docs/app-window.md`)
-   - 완료: 표시 이름 "펴부기", 버전 0.1.0, 앱 아이콘, 한국어 표준 메뉴 (`docs/architecture.md`)
-   - 완료: 거북이 크기 설정(작게·보통·크게), 바로 반영 (`docs/overlay.md`, `docs/app-window.md`)
-   - 완료: "전체 화면에서도 표시" 기본값 꺼짐 (`docs/overlay.md`)
-   - 완료: 메뉴 막대 시간 지정 일시정지(30분·1시간·다시 켤 때까지), 자동 재개, 그동안 거북이 숨김 (`docs/architecture.md`)
-   - 완료: 설정 본문 스크롤, 기준 잡기 창 가운데 배치, 기준 잡기 미리보기의 어두운 대기 배경
-     (`docs/app-window.md`, `docs/architecture.md`)
-9. **로컬 이벤트 저장소**: 자세 상태 변화, 말풍선, 집중 완료 같은 이벤트를 기기 안에 저장한다.
-   서버로 바꿀 때 기록 코드를 다시 짜지 않도록 이벤트 형식은 `docs/backend-integration.md`의 이벤트를 따른다
-   - 완료: 이벤트 8종 기록, 사용 구간, 날짜별 파일 저장, 비정상 종료 복구, 90일 보관·하루 상한 (`docs/events.md`)
-10. **로컬 리포트**: 저장한 이벤트로 리포트를 계산해 화면에 넘긴다
-    - 완료: 서버와 같은 규칙의 계산(`ReportCalculator`), `ReportSource`와 로컬 구현, 데이터 화면(지표 카드, 시간대별 막대, 자세 분포, 거북목 타임라인),
-      날짜 선택과 달력, 창 크기에 맞춰 늘어나는 본문 (`docs/report.md`, `docs/app-window.md`)
-    - 차트는 Swift Charts 대신 SwiftUI 도형으로 그렸다
-11. **자리비움**: 자리를 오래 비우면 감지와 카메라를 끈다 (`docs/detection.md`)
-    - 완료: 설정 화면 토글 "자리비움 시 카메라 꺼짐"(기본 꺼짐), 얼굴이 5분 안 보이면 감지 멈춤,
-      메인 창 토스트와 메뉴 막대 안내 (`docs/app-window.md` 자리비움 안내), `SETTINGS_CHANGED`의 `awayPause` 실제 값
-    - 남음: 감지 쪽 설정(교정 강도, 자리비움)이 `TurtleOverlay`에 있다. 설정 상태를 별도 객체로 떼어 낸다
-12. **서버 연동 (`PyeobugiAPI`)**: 기기 등록, 이벤트 큐 전송 (로컬 서버로 확인), 리포트 조회를 서버로 바꾼다 (오류 상태 사용)
-    - 리포트: `ReportSource` 서버 구현만 만든다. 조회 전에 남은 이벤트를 먼저 보낸다 (`docs/report.md` 서버 구현으로 바꿀 때)
-    - 할 일: 기기 ID 생성(`docs/events.md`), 안 보낸 이벤트(`sent == false`)를 꺼내고 보낸 것을 표시하는 저장소 메서드
-13. **배포**: 서명, 공증, dmg, CI(GitHub Actions macOS 러너)
+- 저장소 세팅: 훅, Xcode 프로젝트, 패키지 (`docs/setup.md`)
+- `PostureCore`: 점수, 상태 기계, 평활, 기준 잡기, 거리 변화, 말풍선 고르기, 공부 타이머, 일시정지 (`docs/detection.md`)
+- 최소 앱: 카메라 + Vision + 엔진 연결, 메뉴 막대 상태 표시
+- 카메라 장치: 내장 카메라 우선, 없으면 `systemPreferredCamera`, 실행 중에는 바꾸지 않음 (`docs/detection.md` 카메라 설정)
+- 온보딩: 시작 화면 애니메이션, 권한, 기준 잡기(미리보기와 얼굴 영역·눈·코·입 표시), 완료 여부 저장,
+  메뉴의 "기준 잡기" 창 (`docs/intro.md`, `docs/architecture.md`)
+- 거북이 오버레이: 크기 설정(작게·보통·크게), "전체 화면에서도 표시"(기본 꺼짐) (`docs/overlay.md`)
+- 말풍선 6종, 공부 타이머(집중 25분·휴식 5분), 스트레칭 알림, 거리 말풍선을 누르면 기준 잡기 (`docs/overlay.md`)
+- 메인 창과 설정: 1280×832 메인 창, 사이드바, 설정 화면(본문 스크롤), 기준 잡기 창 가운데 배치,
+  미리보기의 어두운 대기 배경 (`docs/app-window.md`)
+- 앱 정보: 표시 이름 "펴부기", 버전 0.1.0, 앱 아이콘, 한국어 표준 메뉴 (`docs/architecture.md`)
+- Dock 아이콘: 제목 막대가 있는 창이 열려 있는 동안만 표시, 닫으면 메뉴 막대 전용 (`docs/architecture.md`)
+- 일시정지: 메뉴 막대에서 30분·1시간·다시 켤 때까지, 자동 재개, 그동안 거북이 숨김 (`docs/architecture.md`)
+- 자리비움: 설정 토글(기본 꺼짐), 얼굴이 5분 안 보이면 감지 멈춤, 토스트와 메뉴 막대 안내 (`docs/detection.md`)
+- 로컬 이벤트 저장소: 이벤트 8종, 사용 구간, 날짜별 파일, 비정상 종료 복구, 90일 보관·하루 상한 (`docs/events.md`)
+- 로컬 리포트: 서버와 같은 규칙의 계산(`ReportCalculator`), `ReportSource` 로컬 구현, 데이터 화면, 날짜 선택과 달력.
+  차트는 Swift Charts 대신 SwiftUI 도형 (`docs/report.md`)
+- 감지 중 CPU: 감지만 할 때 카메라 15fps. 합계 41.41% → 25.89% (`docs/detection.md` 카메라 설정).
+  1280×720 형식은 평균 pitch 차이 1.66°(기준 1.5°)로 하지 않음 (`docs/detection.md` 감지 중 1280×720 형식)
+
+## 남은 일
+
+### 기능
+
+1. **서버 연동 (`PyeobugiAPI`)**: 아래 순서로, 로컬 서버(`docs/setup.md` 5번)로 확인한다
+   1. 로컬 서버와 리포트 숫자 대조: 같은 이벤트로 로컬 `ReportCalculator`와 서버 리포트가 같은 값을 내는지
+   2. 기기 등록: 기기 ID 생성(`docs/events.md`), `deviceSecret`은 키체인
+   3. 저장된 이벤트 전송: 안 보낸 이벤트(`sent == false`)를 꺼내고 보낸 것을 표시하는 저장소 메서드, 큐 전송
+   4. 서버 리포트로 전환: `ReportSource` 서버 구현만 만들고, 조회 전에 남은 이벤트를 먼저 보낸다
+      (`docs/report.md` 서버 구현으로 바꿀 때). 오류 상태를 쓴다
+2. **로그인 시 실행**: `SMAppService.mainApp`. 로그인으로 켜질 때는 메인 창 없이 메뉴 막대만 띄운다.
+   실행 직후는 `.regular`라 Dock 아이콘이 남으므로 `.accessory`로 시작해야 한다.
+   로그인으로 켜졌는지 판별하는 방법은 확인 필요
+3. **다중 모니터**: 지금 거북이는 주 화면에만 나온다
+4. **설정 객체 분리**: 감지 쪽 설정(교정 강도, 자리비움)이 `TurtleOverlay`에 있다. 설정 상태를 별도 객체로 떼어 낸다
+5. **xcconfig 위치 정리**: 루트 `Config/`와 `PyeobugiMac/Config/`에 같은 파일이 있고, 프로젝트는 `PyeobugiMac/Config/`를 쓴다.
+   `CLAUDE.md`와 `docs/setup.md`는 `Config/`를 가리킨다. 한쪽으로 합치고 문서를 맞춘다
+
+### 배포
+
+- **Bundle ID 결정**: 지금 `com.m2nwo079.PyeobugiMac`. 바꾸면 설정·기록·카메라 권한이 초기화된다 (`docs/architecture.md`)
+- **Apple Developer Program 가입 여부**: Developer ID 직접 배포와 Mac App Store 모두 필요
+- **Developer ID 서명과 공증**: 가입하면 ad-hoc 서명 대신 쓴다.
+  지금은 ad-hoc 서명 테스트용 dmg만 만든다 (`scripts/make-dmg.sh`, `docs/setup.md` 7번)
+- **저작권 문구**: `INFOPLIST_KEY_NSHumanReadableCopyright`가 비어 있다
+- **CI**: GitHub Actions macOS 러너에서 빌드와 `swift test`
+
+### 검증
+
+- 교정 강도 각도(진입 느슨 15°·보통 10°·엄격 6.5°)가 Vision pitch에서 맞는지
+  - 라벨: 바른 자세 / 거북목(머리 내밀기) / 고개 숙임 / 필기·자료 보기
+  - 조명·거리를 바꿔 라벨당 2~3회, 라벨별 오탐률·검출률로 비교
+  - 기록에는 pitch·크기·시각만 저장, 영상 저장 금지 (`recordings/`는 gitignore)
+- 화상회의 앱과 카메라 동시 사용
+- App Nap이 백그라운드 감지 주기에 주는 영향
+- 최신 macOS(26 이후)에서 앱 아이콘이 회색 틀 없이 보이는지. 틀이 생기면 Icon Composer `.icon` 형식을 함께 둔다
+- 내장 카메라가 없는 Mac에서 카메라 선택, iPhone 연속성 카메라를 연결한 상태
+- Finder 재실행과 Dock 아이콘 클릭으로 창이 앞으로 오는지, Xcode의 Run으로 실행할 때 창이 맨 앞에 뜨는지,
+  마지막 창을 닫거나 Dock으로 내렸을 때의 Dock 아이콘 (`open` 재실행과 실행 파일 직접 실행으로는 확인함)
+- 기준 잡기 미리보기에서 얼굴 표시가 거울 모드 영상과 맞게 겹치는지, `.medium` 화질이 창 전체에서 충분한지
+
+### 선택
+
+- 감지 중 CPU 남은 후보: 영상 형식 `420f`(앱 안 변환), Vision 요청 정리. 프로파일에서 각 부분이 차지한 몫이 1.87%p, 1.38%p로
+  같은 빌드끼리의 합계 차이(+0.63~+3.69%p)와 비슷한 크기라, 줄여도 측정에서 구분하기 어렵다. 효과는 측정하지 않았다.
+  측정 조건: Release, 거북이 표시, 감지 켬, 3라운드, 실행 후 6~71초, 앱 + `cameracaptured` 합계, 코어 1개 기준,
+  실내 조명 켬, 시스템 비디오 효과 꺼짐. 시스템 비디오 효과의 `Info.plist` 키는 제안으로만 남긴다
 
 ## 미결정 사항
 
 | 항목 | 선택지 | 메모 |
 | --- | --- | --- |
-| 최소 macOS | 13 / 14 / 15 | `MenuBarExtra`·Swift Charts 13+, SwiftData·`@Observable` 14+. |
-| Bundle ID | `com.pyeobugi.PyeobugiMac` 등 | |
-| Dock 아이콘 | 표시 / 숨김(메뉴 막대 전용) | 창(메인, 온보딩·기준 잡기)이 열려 있는 동안만 표시하고, 닫으면 메뉴 막대 전용으로 정함. 앱 아이콘은 `docs/architecture.md` 앱 이름, 버전, 아이콘, 언어 |
-| 배포 채널 | Developer ID 직접 배포 / Mac App Store | 둘 다 Apple Developer Program(유료) 필요. App Store는 샌드박스 필수 |
-| 서명 | Developer ID / ad-hoc | ad-hoc은 빌드마다 카메라 권한을 다시 요청할 수 있음 |
-
-## 확인이 필요한 것 (미검증)
-
-- Vision pitch의 잡음 수준과 범위가 기존 임계값에 맞는지 (2번에서 확인)
-- App Nap이 백그라운드 감지 주기에 영향을 주는지
-- 다른 앱(화상회의 등)과 카메라 동시 사용 시 동작
-- Finder 재실행과 Dock 아이콘 클릭으로 창이 앞으로 오는지 (`open` 명령의 재실행으로는 확인함), Xcode의 Run으로 실행할 때 창이 맨 앞에 뜨는지 (실행 파일 직접 실행으로는 확인함), 마지막 창을 닫거나 Dock으로 내렸을 때의 Dock 아이콘
-- macOS 26 이후에서 앱 아이콘이 회색 틀 없이 그대로 보이는지. 틀이 생기면 Icon Composer `.icon` 형식을 함께 둔다
-- 기준 잡기 미리보기에서 얼굴 표시가 거울 모드 영상과 맞게 겹치는지, `.medium` 화질이 창 전체에서 충분한지
-- 감지 중 CPU 줄이기 (Release, 거북이 표시, 감지 켬, 3라운드, 실행 후 6~71초, 앱 + `cameracaptured` 합계, 코어 1개 기준, 실내 조명 켬, 시스템 비디오 효과 꺼짐):
-  - 완료: 감지만 할 때 카메라 15fps. 합계 41.41% → 25.89% (`docs/detection.md` 카메라 설정)
-  - 시도했으나 기준 초과로 하지 않음: 감지 중 카메라 형식 1280×720. 평균 pitch 차이 1.66°(기준 1.5°), CPU 차이 −0.07%p (`docs/detection.md` 감지 중 1280×720 형식)
-  - 남음: 영상 형식 `420f`, Vision 요청 정리.
-    시스템 비디오 효과(리액션 등)는 `cameracaptured` 안에서 작은 비중이라 `Info.plist` 키는 제안으로만 남긴다
-- 카메라 장치 선택: 내장 카메라 우선, 없으면 `systemPreferredCamera`, 실행 중에는 바꾸지 않는 것으로 정했다 (`docs/detection.md` 카메라 설정).
-  남음: iPhone 연속성 카메라를 연결한 상태와 내장 카메라가 없는 Mac에서 동작 확인
+| 최소 macOS | 13 / 14 / 15 | 지금 14.0. `@Observable` 14+ |
+| 배포 채널 | Developer ID / App Store | 둘 다 유료 Program 필요 |
+| 서명 | Developer ID / ad-hoc | ad-hoc은 빌드마다 권한 재요청 가능 |
