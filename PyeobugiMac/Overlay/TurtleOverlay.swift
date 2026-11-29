@@ -11,6 +11,7 @@ final class TurtleOverlay {
     static let studyTimerKey = "studyTimer"
     static let stretchReminderKey = "stretchReminder"
     static let overFullScreenKey = "showOverFullScreen"
+    static let turtleSizeKey = "turtleSize"
     // How often posture is turned into a neck length
     static let updateInterval: TimeInterval = 0.1
 
@@ -57,6 +58,14 @@ final class TurtleOverlay {
         }
     }
 
+    // Stored as TurtleScale.rawValue and applied to a shown turtle right away
+    var turtleSize: TurtleScale {
+        didSet {
+            UserDefaults.standard.set(turtleSize.rawValue, forKey: Self.turtleSizeKey)
+            model?.setMaximumSize(turtleSize.maximum)
+        }
+    }
+
     @ObservationIgnored private let monitor: PostureMonitor
     @ObservationIgnored private let timer: StudyTimer
     @ObservationIgnored private let bubbles: TurtleBubbles
@@ -81,13 +90,14 @@ final class TurtleOverlay {
         bubbles = TurtleBubbles(monitor: monitor, timer: timer, recorder: recorder)
         corner = TimerCorner(timer: timer)
         let defaults = UserDefaults.standard
-        // bool(forKey:) also reads launch arguments such as `-showTurtle NO`, which arrive as strings
-        defaults.register(defaults: [Self.visibleKey: true, Self.studyTimerKey: false, Self.stretchReminderKey: true, Self.overFullScreenKey: true])
+        // bool(forKey:) and integer(forKey:) also read launch arguments such as `-showTurtle NO`, which arrive as strings
+        defaults.register(defaults: [Self.visibleKey: true, Self.studyTimerKey: false, Self.stretchReminderKey: true, Self.overFullScreenKey: true, Self.turtleSizeKey: TurtleScale.default.rawValue])
         isVisible = defaults.bool(forKey: Self.visibleKey)
         sensitivity = (defaults.object(forKey: Self.sensitivityKey) as? Int).flatMap(Sensitivity.init(rawValue:)) ?? .default
         studyTimerOn = defaults.bool(forKey: Self.studyTimerKey)
         stretchReminder = defaults.bool(forKey: Self.stretchReminderKey)
         overFullScreen = defaults.bool(forKey: Self.overFullScreenKey)
+        turtleSize = TurtleScale(rawValue: defaults.integer(forKey: Self.turtleSizeKey)) ?? .default
         // didSet does not run during init
         monitor.sensitivity = sensitivity
         corner.overFullScreen = overFullScreen
@@ -109,7 +119,7 @@ final class TurtleOverlay {
         }
     }
 
-    // Only the on/off switches the server knows; sensitivity and full-screen display are not sent
+    // Only the on/off switches the server knows; sensitivity, full-screen display and turtle size are not sent
     private func recordSettings() {
         recorder.settingsChanged(studyTimer: studyTimerOn, stretch: stretchReminder, overlay: isVisible)
     }
@@ -163,7 +173,7 @@ final class TurtleOverlay {
     private func show() {
         guard let screen = NSScreen.screens.first else { return }
         let panel = Self.makePanel(screen.visibleFrame, overFullScreen: overFullScreen)
-        let model = TurtleModel(screen: screen.visibleFrame.size, reduceMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
+        let model = TurtleModel(screen: screen.visibleFrame.size, maximumSize: turtleSize.maximum, reduceMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
         let view = TurtleView(model: model)
         // TurtleView hosts its own layers, so the bubble is its sibling rather than its subview
         let container = NSView(frame: CGRect(origin: .zero, size: screen.visibleFrame.size))

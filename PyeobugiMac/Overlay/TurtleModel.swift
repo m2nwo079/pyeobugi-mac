@@ -3,8 +3,23 @@ import os
 
 // MARK: - Constants (durations in seconds)
 
+// The size step chosen in settings, stored as rawValue
+enum TurtleScale: Int, CaseIterable {
+    case small, medium, large
+
+    static let `default` = TurtleScale.medium
+
+    // Largest turtle size for the step; the screen can still make it smaller
+    var maximum: CGFloat {
+        switch self {
+        case .small: 90
+        case .medium: 120
+        case .large: 160
+        }
+    }
+}
+
 enum TurtleSize {
-    static let maximum: CGFloat = 120
     static let minimum: CGFloat = 80
     // The turtle is never wider than this fraction of the screen width or height
     static let screenFraction: CGFloat = 0.3
@@ -339,6 +354,7 @@ final class TurtleModel {
     let reduceMotion: Bool
 
     private var screen = CGSize.zero
+    private var maximumSize: CGFloat
     private var size: CGFloat = 0
     private var x: CGFloat = 0
     private var heading = TurtleHeading.front
@@ -372,8 +388,9 @@ final class TurtleModel {
     @ObservationIgnored private var landed = false
     @ObservationIgnored private var wanderPausedUntil: TimeInterval = 0
 
-    init(screen: CGSize, reduceMotion: Bool) {
+    init(screen: CGSize, maximumSize: CGFloat, reduceMotion: Bool) {
         self.reduceMotion = reduceMotion
+        self.maximumSize = maximumSize
         let now = Self.now()
         poseSince = now
         blinkOrigin = now
@@ -398,9 +415,24 @@ final class TurtleModel {
 
     func layout(_ screen: CGSize) {
         self.screen = screen
-        size = max(TurtleSize.minimum, min(TurtleSize.maximum, screen.width * TurtleSize.screenFraction, screen.height * TurtleSize.screenFraction))
+        size = max(TurtleSize.minimum, min(maximumSize, screen.width * TurtleSize.screenFraction, screen.height * TurtleSize.screenFraction))
         x = clampX(x)
+        // A walk under way keeps both ends inside the new limits
+        if var segment = walk {
+            segment.from = clampX(segment.from)
+            segment.to = clampX(segment.to)
+            walk = segment
+        }
+        // The hand stays on the pointer, so the turtle scales around the grip
+        flight?.size = size
         if longView { columns = makeColumns() }
+    }
+
+    // Applied right away, including while walking, held, falling or with the neck out
+    func setMaximumSize(_ value: CGFloat) {
+        guard value != maximumSize else { return }
+        maximumSize = value
+        layout(screen)
     }
 
     // ratio: 0 is resting, 1 is one full extension, above 1 wraps into more columns
@@ -596,7 +628,8 @@ final class TurtleModel {
             await sleep(TurtleWalk.checkInterval)
         }
         if busy { return }
-        x = reached
+        // The limits may have changed during the walk
+        x = clampX(reached)
         walk = nil
         setPose(.idle)
     }
