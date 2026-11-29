@@ -25,6 +25,8 @@
    - 완료: 거북이 크기 설정(작게·보통·크게), 바로 반영 (`docs/overlay.md`, `docs/app-window.md`)
    - 완료: "전체 화면에서도 표시" 기본값 꺼짐 (`docs/overlay.md`)
    - 완료: 메뉴 막대 시간 지정 일시정지(30분·1시간·다시 켤 때까지), 자동 재개, 그동안 거북이 숨김 (`docs/architecture.md`)
+   - 완료: 설정 본문 스크롤, 기준 잡기 창 가운데 배치, 기준 잡기 미리보기의 어두운 대기 배경
+     (`docs/app-window.md`, `docs/architecture.md`)
 9. **로컬 이벤트 저장소**: 자세 상태 변화, 말풍선, 집중 완료 같은 이벤트를 기기 안에 저장한다.
    서버로 바꿀 때 기록 코드를 다시 짜지 않도록 이벤트 형식은 `docs/backend-integration.md`의 이벤트를 따른다
    - 완료: 이벤트 8종 기록, 사용 구간, 날짜별 파일 저장, 비정상 종료 복구, 90일 보관·하루 상한 (`docs/events.md`)
@@ -64,5 +66,5 @@
   - 시도했으나 기준 초과로 하지 않음: 감지 중 카메라 형식 1280×720. 평균 pitch 차이 1.66°(기준 1.5°), CPU 차이 −0.07%p (`docs/detection.md` 감지 중 1280×720 형식)
   - 남음: 영상 형식 `420f`, Vision 요청 정리.
     시스템 비디오 효과(리액션 등)는 `cameracaptured` 안에서 작은 비중이라 `Info.plist` 키는 제안으로만 남긴다
-- 카메라 장치 선택 규칙: 지금은 `AVCaptureDevice.default(for: .video)`라 내장 카메라가 잡혔지만, iPhone 연속성 카메라가 연결됐을 때 어느 장치를 쓸지 정하지 않았다.
-  사용자가 고른 카메라(`systemPreferredCamera`)를 따를지 정하고 동작을 확인한다
+- 카메라 장치 선택: 내장 카메라 우선, 없으면 `systemPreferredCamera`, 실행 중에는 바꾸지 않는 것으로 정했다 (`docs/detection.md` 카메라 설정).
+  남음: iPhone 연속성 카메라를 연결한 상태와 내장 카메라가 없는 Mac에서 동작 확인

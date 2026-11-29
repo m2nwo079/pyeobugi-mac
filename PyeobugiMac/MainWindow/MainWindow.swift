@@ -81,21 +81,23 @@ private struct MainView: View {
                     .padding(.vertical, 16)
                     .padding(.leading, 16)
                     .padding(.trailing, 24)
-                VStack(alignment: .leading, spacing: 21) {
-                    switch main.screen {
-                    case .report:
+                switch main.screen {
+                case .report:
+                    column {
                         ReportScreen(state: main.report.state, date: main.report.date, recordedDays: main.report.recordedDays,
                                      select: main.report.select, retry: main.report.retry, retrying: main.report.retrying)
                             .onAppear { main.report.open() }
-                    case .settings:
-                        SettingsScreen(overlay: overlay, monitor: monitor, recalibrate: recalibrate)
                     }
+                case .settings:
+                    // Settings can be taller than the window, so only the body scrolls; the margins scroll with it
+                    ScrollView {
+                        column {
+                            SettingsScreen(overlay: overlay, monitor: monitor, recalibrate: recalibrate)
+                        }
+                    }
+                    // Keeps the card shadows from being cut at the scroll edges
+                    .scrollClipDisabled()
                 }
-                // Top aligned; the report cards take the height left below the title
-                .frame(maxWidth: MainWindow.maxBodyWidth, maxHeight: .infinity, alignment: .top)
-                .padding(.vertical, 34)
-                .frame(maxWidth: .infinity)
-                .padding(.trailing, 24)
             }
         }
         .frame(minWidth: MainWindow.size.width, minHeight: MainWindow.size.height)
@@ -104,6 +106,15 @@ private struct MainView: View {
                 Toast(message: toast)
             }
         }
+    }
+
+    // Title and cards, top aligned with the same margins on both screens; the report cards take the height left below the title
+    private func column(@ViewBuilder _ content: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 21, content: content)
+            .frame(maxWidth: MainWindow.maxBodyWidth, maxHeight: .infinity, alignment: .top)
+            .padding(.vertical, 34)
+            .frame(maxWidth: .infinity)
+            .padding(.trailing, 24)
     }
 }
 

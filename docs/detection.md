@@ -24,7 +24,7 @@ if let face = request.results?.first, let pitch = face.pitch {
 
 | 항목 | 값 |
 | --- | --- |
-| 장치 | `AVCaptureDevice.default(for: .video)` (내장 카메라로 확인) |
+| 장치 | 내장 카메라(`builtInWideAngleCamera`), 없으면 시스템이 고른 카메라(`systemPreferredCamera`). 처음 열 때 한 번 정하고 앱을 끌 때까지 바꾸지 않는다 (`FaceCapture.preferredDevice`) |
 | 세션 프리셋 | `.medium` (카메라 형식 1920×1080, 앱이 받는 버퍼 480×270, `2vuy`) |
 | 감지만 할 때 | 15fps (`detectionFrameRate`). 형식은 미리보기와 같은 1920×1080 (더 작은 형식은 시도했으나 하지 않음) |
 | 미리보기 중, 또는 15fps를 지원하지 않는 형식 | 장치 기본값 (`.invalid`, 이 카메라는 30fps) |

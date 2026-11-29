@@ -157,8 +157,16 @@ nonisolated final class FaceCapture: NSObject, AVCaptureVideoDataOutputSampleBuf
         }
     }
 
+    // Built-in camera first, so the baseline angle does not move with whatever camera is nearby;
+    // without one, the camera the user picked in the system. Chosen once: the session keeps its input
+    // until the app quits, so cameras connected or picked later are not followed
+    static func preferredDevice() -> AVCaptureDevice? {
+        AVCaptureDevice.DiscoverySession(deviceTypes: [.builtInWideAngleCamera], mediaType: .video, position: .unspecified)
+            .devices.first ?? AVCaptureDevice.systemPreferredCamera
+    }
+
     private func configure() -> Bool {
-        guard let device = AVCaptureDevice.default(for: .video),
+        guard let device = Self.preferredDevice(),
               let input = try? AVCaptureDeviceInput(device: device),
               session.canAddInput(input) else { return false }
         let output = AVCaptureVideoDataOutput()
