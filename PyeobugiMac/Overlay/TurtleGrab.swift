@@ -96,7 +96,7 @@ struct TurtleFlight {
         case none, bounce, landed
     }
 
-    let size: CGFloat
+    var size: CGFloat
     // Where the grip is, the pointer it chases, and the feet
     private(set) var hand: CGPoint
     private var target: CGPoint
