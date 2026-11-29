@@ -183,3 +183,23 @@ private func badEnters(_ transitions: [Transition]) -> [Transition] {
         #expect(abs(moved - (1 - exp(-1))) < 1e-12)
     }
 }
+
+@Suite struct AwayTests {
+    @Test func startsAtTheFirstFacelessSampleAndIsKept() {
+        let first = missingSince(nil, sample: Sample(at: 10, face: nil))
+        #expect(first == 10)
+        #expect(missingSince(first, sample: Sample(at: 13, face: nil)) == 10)
+    }
+
+    @Test func clearsWhenAFaceIsSeen() {
+        #expect(missingSince(10, sample: Sample(at: 13, face: good)) == nil)
+    }
+
+    @Test func countsWithoutAnyFaceSeenBefore() {
+        #expect(missingSince(nil, sample: Sample(at: 0, face: nil)) == 0)
+    }
+
+    @Test func stopAfterIsFiveMinutes() {
+        #expect(Timing.awayStopAfter == 300)
+    }
+}
