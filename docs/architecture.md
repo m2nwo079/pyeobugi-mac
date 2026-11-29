@@ -26,7 +26,7 @@ pitch·얼굴 크기·기준값은 `PostureCore`와 앱 안에서만 쓰이고 `
 
 | 기능 | 구현 |
 | --- | --- |
-| 카메라 + 얼굴 감지 | AVFoundation + Vision |
+| 카메라 + 얼굴 감지 | AVFoundation + Vision. 감지만 할 때 카메라를 15fps로 낮추고 미리보기 중에는 장치 기본값(30fps)으로 되돌린다. 장치가 요청을 건너뛸 때가 있어 프레임 시각으로 실제 fps를 재고, 어긋나면 24fps를 거쳐 다시 설정한다. 목표와 실제 fps는 `os.Logger` debug, 범주 `capture`로 남긴다 (`docs/detection.md` 카메라 설정) |
 | 카메라 열기와 감지 분리 | `openCamera`는 카메라만 연다. 감지(`isDetecting`) 중이 아니면 엔진·피드백을 갱신하지 않고 기준 잡기 샘플만 모은다. 기준 잡기 창을 닫으면 감지 중이 아닐 때 카메라도 끈다. 창을 닫은 뒤에 카메라 열기가 끝나도 감지 중이 아니면 바로 끈다 |
 | 온보딩·기준 잡기 창 | `NSWindow` + `NSHostingController`, 1280×832 고정. 시작 → 권한 → 기준 잡기 → 완료 안내 후 창을 닫고 메인 창의 리포트 화면을 연다. 메뉴의 "기준 잡기"와 설정 화면의 "기준 다시 잡기"는 기준 잡기 화면만 띄우고, 끝나도 메인 창을 열지 않는다. 완료 여부는 `UserDefaults` 키 `onboarded`(기준을 저장할 때 기록) |
 | 온보딩 시작 화면 | `NSViewRepresentable`(`IntroScreen`)로 감싼 `IntroView`. 1280×832 무대를 창을 덮도록 맞추고, 정적 그림(배경·노트북·화면 광택)은 2배 PNG, 거북이 부위는 4배 PNG, 로고는 벡터 SVG, 글자는 Core Text(Pretendard 번들)로 그린다. 디스플레이 링크가 가상 시계(`IntroClock`)를 옮기고 레이어 변형만 바꾼다. 창을 닫거나 권한 화면으로 넘어가면 디스플레이 링크와 포인터 추적을 멈춘다. 동작과 상수는 `docs/intro.md` |
