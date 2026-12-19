@@ -3,6 +3,14 @@
 A macOS app that uses the webcam to detect forward head posture and head tilting, helping you keep good posture (Swift, SwiftUI, Apple Vision).
 Video, face, and posture measurements never leave the device. Usage history is currently stored only on the device; once server integration is in place, only anonymous events will be sent.
 
+## Download
+
+[Download the latest DMG](https://github.com/m2nwo079/pyeobugi-mac/releases/latest) from the Releases page. It requires macOS 14 or later and runs on both Apple silicon and Intel Macs.
+
+1. Open the DMG and drag `PyeobugiMac.app` into `Applications`.
+2. The app is not notarized yet, so macOS blocks it on first launch. Open System Settings, go to Privacy & Security, and click Open Anyway.
+3. Allow camera access when asked.
+
 ## Getting started
 
 If this is a fresh clone, install the commit-blocking hooks first.
